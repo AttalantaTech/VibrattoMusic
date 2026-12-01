@@ -20,6 +20,7 @@ describe("browser tab title", () => {
 		expect(pageNameFor("/register")).toBe("Criar conta");
 		expect(pageNameFor("/forgot-password")).toBe("Recuperar senha");
 		expect(pageNameFor("/proposta/abc-123")).toBe("Proposta");
+		expect(pageNameFor("/avaliar/abc-123")).toBe("Avaliar evento");
 	});
 
 	it("the logged-in area follows the open tab (messages by default)", () => {

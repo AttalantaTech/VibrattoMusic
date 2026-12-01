@@ -22,6 +22,7 @@ import { Route as BandRegisterRouteImport } from './routes/band/register'
 import { Route as BandProfileTypeRouteImport } from './routes/band/profile-type'
 import { Route as BandMeRouteImport } from './routes/band/me'
 import { Route as BandDashboardRouteImport } from './routes/band/dashboard'
+import { Route as AvaliarIdRouteImport } from './routes/avaliar/$id'
 import { Route as AdminLoginRouteImport } from './routes/admin/login'
 import { Route as ResetPasswordTokenEditRouteImport } from './routes/reset-password/$token/edit'
 import { Route as BandProfileIdRouteImport } from './routes/band/profile/$id'
@@ -99,6 +100,11 @@ const BandDashboardRoute = BandDashboardRouteImport.update({
   path: '/band/dashboard',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AvaliarIdRoute = AvaliarIdRouteImport.update({
+  id: '/avaliar/$id',
+  path: '/avaliar/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminLoginRoute = AdminLoginRouteImport.update({
   id: '/admin/login',
   path: '/admin/login',
@@ -164,6 +170,7 @@ export interface FileRoutesByFullPath {
   '/search': typeof SearchRoute
   '/welcome': typeof WelcomeRoute
   '/admin/login': typeof AdminLoginRoute
+  '/avaliar/$id': typeof AvaliarIdRoute
   '/band/dashboard': typeof BandDashboardRoute
   '/band/me': typeof BandMeRoute
   '/band/profile-type': typeof BandProfileTypeRoute
@@ -190,6 +197,7 @@ export interface FileRoutesByTo {
   '/search': typeof SearchRoute
   '/welcome': typeof WelcomeRoute
   '/admin/login': typeof AdminLoginRoute
+  '/avaliar/$id': typeof AvaliarIdRoute
   '/band/dashboard': typeof BandDashboardRoute
   '/band/me': typeof BandMeRoute
   '/band/profile-type': typeof BandProfileTypeRoute
@@ -217,6 +225,7 @@ export interface FileRoutesById {
   '/search': typeof SearchRoute
   '/welcome': typeof WelcomeRoute
   '/admin/login': typeof AdminLoginRoute
+  '/avaliar/$id': typeof AvaliarIdRoute
   '/band/dashboard': typeof BandDashboardRoute
   '/band/me': typeof BandMeRoute
   '/band/profile-type': typeof BandProfileTypeRoute
@@ -245,6 +254,7 @@ export interface FileRouteTypes {
     | '/search'
     | '/welcome'
     | '/admin/login'
+    | '/avaliar/$id'
     | '/band/dashboard'
     | '/band/me'
     | '/band/profile-type'
@@ -271,6 +281,7 @@ export interface FileRouteTypes {
     | '/search'
     | '/welcome'
     | '/admin/login'
+    | '/avaliar/$id'
     | '/band/dashboard'
     | '/band/me'
     | '/band/profile-type'
@@ -297,6 +308,7 @@ export interface FileRouteTypes {
     | '/search'
     | '/welcome'
     | '/admin/login'
+    | '/avaliar/$id'
     | '/band/dashboard'
     | '/band/me'
     | '/band/profile-type'
@@ -324,6 +336,7 @@ export interface RootRouteChildren {
   SearchRoute: typeof SearchRoute
   WelcomeRoute: typeof WelcomeRoute
   AdminLoginRoute: typeof AdminLoginRoute
+  AvaliarIdRoute: typeof AvaliarIdRoute
   BandDashboardRoute: typeof BandDashboardRoute
   BandMeRoute: typeof BandMeRoute
   BandProfileTypeRoute: typeof BandProfileTypeRoute
@@ -427,6 +440,13 @@ declare module '@tanstack/react-router' {
       path: '/band/dashboard'
       fullPath: '/band/dashboard'
       preLoaderRoute: typeof BandDashboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/avaliar/$id': {
+      id: '/avaliar/$id'
+      path: '/avaliar/$id'
+      fullPath: '/avaliar/$id'
+      preLoaderRoute: typeof AvaliarIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin/login': {
@@ -540,6 +560,7 @@ const rootRouteChildren: RootRouteChildren = {
   SearchRoute: SearchRoute,
   WelcomeRoute: WelcomeRoute,
   AdminLoginRoute: AdminLoginRoute,
+  AvaliarIdRoute: AvaliarIdRoute,
   BandDashboardRoute: BandDashboardRoute,
   BandMeRoute: BandMeRoute,
   BandProfileTypeRoute: BandProfileTypeRoute,
