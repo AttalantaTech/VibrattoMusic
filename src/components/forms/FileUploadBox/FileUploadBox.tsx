@@ -2,6 +2,12 @@ import { CloudUpload } from "lucide-react";
 import { useState, useRef, type ChangeEvent, type DragEvent } from "react";
 import type { FileInfo } from "../../../common/types";
 import { fileSizeInMB } from "../../../common/utils";
+import {
+	IPHONE_TIP,
+	type UploadRules,
+	needsIphoneTip,
+	rejectionReason,
+} from "./uploadRejection";
 
 type FileType =
 	| "image/png"
@@ -39,58 +45,28 @@ export const FileUploadBox = ({
 	const fileInputRef = useRef<HTMLInputElement>(null);
 	const [currentFile, setCurrentFile] = useState<FileInfo | null>(null);
 	const [isDragging, setIsDragging] = useState(false);
-	const [error, setError] = useState<string | null>(null);
+	// One line per refused file, saying which rule it broke
+	const [errors, setErrors] = useState<Array<string>>([]);
+	const [showIphoneTip, setShowIphoneTip] = useState(false);
+	const rules: UploadRules = { acceptedTypes, acceptedExtensions, maxSizeMB };
+
+	const reportRejected = (files: Array<File>) => {
+		const rejected = files.filter((file) => rejectionReason(file, rules));
+		setErrors(rejected.map((file) => rejectionReason(file, rules) ?? ""));
+		setShowIphoneTip(needsIphoneTip(rejected, rules));
+		return files.filter((file) => !rejectionReason(file, rules));
+	};
 
 	const triggerFileInput = () => {
 		fileInputRef.current?.click();
 	};
 
-	const validateFile = (file: File): boolean => {
-		// Check file type: by MIME type or, for the listed formats, by extension
-		const extension = `.${file.name.split(".").pop()?.toLowerCase() ?? ""}`;
-		const isAcceptedType =
-			acceptedTypes.includes(file.type as FileType) ||
-			acceptedExtensions.includes(extension as `.${string}`);
-
-		if (
-			acceptedTypes.length + acceptedExtensions.length > 0 &&
-			!isAcceptedType
-		) {
-			setError(`Tipo de arquivo não permitido.`);
-			return false;
-		}
-
-		// Check file size (MB to bytes)
-		const maxSizeBytes = maxSizeMB * 1024 * 1024;
-		if (file.size > maxSizeBytes) {
-			setError(`Arquivo grande demais`);
-			return false;
-		}
-
-		setError(null);
-		return true;
-	};
-
-	const isFileAccepted = (file: File): boolean => {
-		const extension = `.${file.name.split(".").pop()?.toLowerCase() ?? ""}`;
-		const isAcceptedType =
-			acceptedTypes.length + acceptedExtensions.length === 0 ||
-			acceptedTypes.includes(file.type as FileType) ||
-			acceptedExtensions.includes(extension as `.${string}`);
-
-		return isAcceptedType && file.size <= maxSizeMB * 1024 * 1024;
-	};
+	// Type by MIME type or, for the listed formats, by extension; then size
+	const validateFile = (file: File): boolean =>
+		reportRejected([file]).length === 1;
 
 	const handleMultipleFiles = (fileList: FileList | null) => {
-		const files = Array.from(fileList ?? []);
-		const validFiles = files.filter(isFileAccepted);
-		const ignoredCount = files.length - validFiles.length;
-
-		setError(
-			ignoredCount > 0
-				? `${ignoredCount} ${ignoredCount === 1 ? "arquivo ignorado" : "arquivos ignorados"}: tipo não permitido ou grande demais.`
-				: null
-		);
+		const validFiles = reportRejected(Array.from(fileList ?? []));
 
 		if (validFiles.length === 0) return;
 
@@ -182,7 +158,7 @@ export const FileUploadBox = ({
 					isDragging
 						? "border-primary-500 bg-primary-50"
 						: "border-gray-200 hover:border-gray-300"
-				} ${error ? "border-red-500" : ""}`}
+				} ${errors.length > 0 ? "border-red-500" : ""}`}
 				onClick={triggerFileInput}
 				onDragLeave={handleDragLeave}
 				onDragOver={handleDragOver}
@@ -212,7 +188,18 @@ export const FileUploadBox = ({
 				</div>
 			</div>
 
-			{error && <p className="text-sm text-red-500 mt-1">{error}</p>}
+			{errors.length > 0 && (
+				<div className="flex w-full flex-col gap-1 mt-1" role="alert">
+					{errors.map((message, index) => (
+						<p key={index} className="text-sm text-red-500 break-words">
+							{message}
+						</p>
+					))}
+					{showIphoneTip && (
+						<p className="text-sm text-gray-600">{IPHONE_TIP}</p>
+					)}
+				</div>
+			)}
 
 			<input
 				ref={fileInputRef}
