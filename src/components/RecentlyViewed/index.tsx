@@ -22,7 +22,7 @@ export const RecentlyViewed = () => {
 					id="recently-viewed-title"
 					className="font-bold text-xl sm:text-2xl lg:text-3xl"
 				>
-					Vistos recentemente
+					Vistos Recentemente
 				</h2>
 				<button
 					type="button"
