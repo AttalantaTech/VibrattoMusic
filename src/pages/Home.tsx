@@ -21,6 +21,7 @@ import { TestimonialCard } from "../components/cards/TestimonialCard/Testimonial
 import { FAQAccordion } from "../components/cards/FAQAccordion/FAQAccordion";
 import { VibrattoLogo } from "../components/VibrattoLogo/VibrattoLogo";
 import { BrowseLinks } from "@/components/BrowseLinks";
+import { RecentlyViewed } from "@/components/RecentlyViewed";
 import { useAuthStore } from "../store/authStore";
 // Removed imports that are now handled by ArtistCardWithFavorites
 import { useHomePageImages } from "../hooks/useFilters";
@@ -339,6 +340,8 @@ export const Home = (): FunctionComponent => {
 							</>
 						)}
 					</div>
+					{/* Where the person left off; not while filtering */}
+					{!hasActiveFilters && <RecentlyViewed />}
 					{/* Best Rated */}
 					<div className="w-full flex flex-col justify-center items-center py-8 px-4 sm:px-8 lg:px-12 xl:px-16 gap-7 max-w-9xl mx-auto">
 						<div className="flex w-full justify-between items-center flex-col sm:flex-row gap-4 sm:gap-0">
