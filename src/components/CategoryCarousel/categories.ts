@@ -13,6 +13,7 @@ export type HomeCategory = {
 	 * card may join several (Duo + Trio), and the Search page filters by all
 	 */
 	categories: ReadonlyArray<Option>;
+	/** The category name, the same pattern on every card */
 	title: string;
 	text: string;
 	image: string;
@@ -27,8 +28,8 @@ export const HOME_CATEGORIES: ReadonlyArray<HomeCategory> = [
 	{
 		key: "banda",
 		categories: [{ value: "1", label: "Banda" }],
-		title: "Sua festa merece som ao vivo",
-		text: "Bandas para casamentos, formaturas e shows.",
+		title: "Bandas",
+		text: "Sua festa merece som ao vivo. Bandas para casamentos, formaturas e shows.",
 		image: banda,
 	},
 	{
@@ -44,15 +45,15 @@ export const HOME_CATEGORIES: ReadonlyArray<HomeCategory> = [
 	{
 		key: "instrumentista",
 		categories: [{ value: "5", label: "Instrumentista Solo" }],
-		title: "Um instrumento, muita emoção",
-		text: "Sax, violino, piano e mais para momentos especiais.",
+		title: "Instrumentistas solo",
+		text: "Um instrumento, muita emoção. Sax, violino, piano e mais para momentos especiais.",
 		image: instrumentista,
 	},
 	{
 		key: "engenheiro-audio",
 		categories: [{ value: "8", label: "Engenheiro de Áudio" }],
-		title: "Som perfeito em cada detalhe",
-		text: "Engenheiros de áudio que garantem o som perfeito do seu evento.",
+		title: "Engenheiros de áudio",
+		text: "Som perfeito em cada detalhe. Engenheiros de áudio que garantem o som perfeito do seu evento.",
 		image: engenheiroAudio,
 	},
 	{
