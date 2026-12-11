@@ -52,7 +52,7 @@ export const HOME_CATEGORIES: ReadonlyArray<HomeCategory> = [
 		key: "engenheiro-audio",
 		categories: [{ value: "8", label: "Engenheiro de Áudio" }],
 		title: "Som perfeito em cada detalhe",
-		text: "Engenheiros de áudio que garantem a qualidade do seu evento.",
+		text: "Engenheiros de áudio que garantem o som perfeito do seu evento.",
 		image: engenheiroAudio,
 	},
 	{
