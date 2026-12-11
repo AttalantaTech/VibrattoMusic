@@ -9,8 +9,6 @@ import {
 	Search,
 } from "lucide-react";
 
-import { LazyImage } from "../components/ui/LazyImage/LazyImage";
-
 import type { FunctionComponent } from "../common/types";
 import { MainLayout } from "../components/layout/MainLayout";
 import { Button } from "../components/ui/Button/Button";
@@ -24,10 +22,9 @@ import { BrowseLinks } from "@/components/BrowseLinks";
 import { RecentlyViewed } from "@/components/RecentlyViewed";
 import { useAuthStore } from "../store/authStore";
 // Removed imports that are now handled by ArtistCardWithFavorites
-import { useHomePageImages } from "../hooks/useFilters";
+import { HomeBanners } from "@/components/HomeBanners";
 import { useSearchMusicalProducts } from "../hooks/useMusicalProducts";
 import type { MusicalProductSearchRequest } from "@/api/types";
-import { useUser } from "@/hooks/useUser";
 import { InputField } from "@/components/forms/InputField/InputField";
 import { useDebounce } from "@/hooks/useDebounceSimple";
 import { useFilterLookup } from "@/features/MusicalProfile/hooks/useFilterLookup";
@@ -117,9 +114,6 @@ export const Home = (): FunctionComponent => {
 		cityPageSize: 20,
 		searchCityByName: searchCity,
 	});
-
-	const { data: homePageImages } = useHomePageImages();
-	const { data: userData } = useUser();
 
 	// Build search filters based on dropdown selections
 	const searchFilters = useMemo(() => {
@@ -298,48 +292,12 @@ export const Home = (): FunctionComponent => {
 
 				{/* Content */}
 				<div className="w-full flex flex-col justify-center items-center gap-7">
-					{/* Hero Image */}
-					<div className="w-full max-w-9xl mx-auto">
-						{!hasActiveFilters &&
-						homePageImages &&
-						homePageImages.length > 0 ? (
-							<div className="relative w-full max-h-[394px] xl:rounded-lg">
-								<div className="relative w-full h-full object-cover rounded-sm border">
-									<LazyImage
-										alt="Band gallery photo"
-										className="w-full max-h-[394px] object-cover rounded-sm"
-										src={homePageImages[0]?.Link ?? ""}
-									/>
-								</div>
-
-								<div
-									style={{
-										background: `rgba(0, 0, 0, 0.25)`,
-									}}
-									className="absolute inset-0 overflow-hidden"
-								/>
-
-								{!userData && (
-									<Link to="/welcome" className="w-full">
-										<Button
-											variant="secondary"
-											className="absolute top-1/2 left-1/2 w-[80%] md:w-[50%] lg:w-[30%] h-[60px] bg-white -translate-x-1/2 -translate-y-1/2 border-gray-300 text-gray-700"
-										>
-											Cadastre-se
-										</Button>
-									</Link>
-								)}
-							</div>
-						) : (
-							<>
-								{!hasActiveFilters && (
-									<div className="animate-pulse w-full h-48 sm:h-64 md:h-80 lg:h-96 xl:h-[28rem] max-w-9xl">
-										<div className="bg-gray-300 h-full xl:rounded-lg w-full"></div>
-									</div>
-								)}
-							</>
-						)}
-					</div>
+					{/* Banners: hirer and professional */}
+					{!hasActiveFilters && (
+						<div className="w-full max-w-9xl mx-auto">
+							<HomeBanners isLoggedIn={isAuthenticated} />
+						</div>
+					)}
 					{/* Where the person left off; not while filtering */}
 					{!hasActiveFilters && <RecentlyViewed />}
 					{/* Best Rated */}
