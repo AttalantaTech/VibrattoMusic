@@ -29,7 +29,7 @@ export const HOME_CATEGORIES: ReadonlyArray<HomeCategory> = [
 		key: "banda",
 		categories: [{ value: "1", label: "Banda" }],
 		title: "Bandas",
-		text: "Sua festa merece som ao vivo. Bandas para casamentos, formaturas e shows.",
+		text: "Garanta a animação da sua festa, encontre o artista ideal para seu evento.",
 		image: banda,
 	},
 	{
