@@ -1,5 +1,4 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowRight } from "lucide-react";
 import type { Option } from "@/components/forms/Select/Select";
 import { cn } from "@/lib/utils/cn";
 
@@ -8,7 +7,6 @@ type BrowseLinksProps = {
 	options: Array<Option>;
 	/** Search page filter each link sets ("categorias", "tipos", "generos") */
 	searchKey: "categorias" | "tipos" | "generos";
-	showSeeAll?: boolean;
 };
 
 /**
@@ -21,7 +19,6 @@ export const BrowseLinks = ({
 	title,
 	options,
 	searchKey,
-	showSeeAll = false,
 }: BrowseLinksProps) => (
 	<div className="w-full flex flex-col items-center gap-6 py-8">
 		<h2 className="text-xl sm:text-2xl lg:text-3xl font-bold text-center">
@@ -46,14 +43,5 @@ export const BrowseLinks = ({
 				</li>
 			))}
 		</ul>
-		{showSeeAll ? (
-			<Link
-				to="/search"
-				className="text-primary-500 text-lg font-medium hover:underline flex gap-3 items-center justify-center"
-			>
-				Ver Todos
-				<ArrowRight className="rounded-full border-2 border-solid border-current h-[26px] w-[26px]" />
-			</Link>
-		) : null}
 	</div>
 );
