@@ -6,7 +6,8 @@ import type { Option } from "../components/forms/Select/Select";
 interface SearchFilters {
 	NomeOuDescricao?: string;
 	codigoMunicipio: Option | null;
-	categorias: Option | null;
+	/** Several at once: a Home card may join categories (Duo + Trio) */
+	categorias: Array<Option>;
 	tiposEvento: Option | null;
 	generosMusicais: Option | null;
 	ordenarPorAvaliacao: boolean;
@@ -53,13 +54,17 @@ export const useSearchFiltersWithURL = () => {
 			return null;
 		};
 
-		const getCategory = () => {
-			const category = getSearchParameter("categorias");
-			if (isOptionType(category)) {
-				return category;
+		// One option (Home filter bar, older links) or a list (Home cards)
+		const getCategories = (): Array<Option> => {
+			const categories = getSearchParameter("categorias");
+			if (isOptionType(categories)) {
+				return [categories];
+			}
+			if (Array.isArray(categories)) {
+				return categories.filter(isOptionType);
 			}
 
-			return null;
+			return [];
 		};
 
 		const getEventType = () => {
@@ -87,7 +92,7 @@ export const useSearchFiltersWithURL = () => {
 		return {
 			NomeOuDescricao: typeof q === "string" ? q : undefined,
 			codigoMunicipio: getCity(),
-			categorias: getCategory(),
+			categorias: getCategories(),
 			tiposEvento: getEventType(),
 			generosMusicais: getGenre(),
 			ordenarPorAvaliacao: ordenar === "avaliacao",
@@ -104,7 +109,7 @@ export const useSearchFiltersWithURL = () => {
 
 	useEffect(() => {
 		setSelectedCities(filters.codigoMunicipio ? [filters.codigoMunicipio] : []);
-		setSelectedCategories(filters.categorias ? [filters.categorias] : []);
+		setSelectedCategories(filters.categorias);
 		setSelectedGenres(filters.generosMusicais ? [filters.generosMusicais] : []);
 		setSelectedEventTypes(filters.tiposEvento ? [filters.tiposEvento] : []);
 	}, [filters]);
@@ -123,10 +128,10 @@ export const useSearchFiltersWithURL = () => {
 					newFilters.codigoMunicipio.value;
 			}
 
-			if (newFilters.categorias) {
-				urlSearchParameters["categorias"] = newFilters.categorias
-					? [...newFilters.categorias.value]
-					: [];
+			if (newFilters.categorias.length > 0) {
+				urlSearchParameters["categorias"] = newFilters.categorias.map(
+					(category) => category.value
+				);
 			}
 
 			if (newFilters.tiposEvento) {
@@ -153,7 +158,9 @@ export const useSearchFiltersWithURL = () => {
 					...(newFilters.codigoMunicipio && {
 						codigoMunicipio: newFilters.codigoMunicipio,
 					}),
-					...(newFilters.categorias && { categorias: newFilters.categorias }),
+					...(newFilters.categorias.length > 0 && {
+						categorias: newFilters.categorias,
+					}),
 					...(newFilters.tiposEvento && { tipos: newFilters.tiposEvento }),
 					...(newFilters.generosMusicais && {
 						generos: newFilters.generosMusicais,
@@ -188,9 +195,10 @@ export const useSearchFiltersWithURL = () => {
 			codigoMunicipio: filters.codigoMunicipio
 				? parseInt(filters.codigoMunicipio?.value)
 				: undefined,
-			categorias: filters.categorias
-				? [parseInt(filters.categorias.value)]
-				: undefined,
+			categorias:
+				filters.categorias.length > 0
+					? filters.categorias.map((category) => parseInt(category.value))
+					: undefined,
 			tiposEvento: filters.tiposEvento
 				? [parseInt(filters.tiposEvento.value)]
 				: undefined,
@@ -207,7 +215,7 @@ export const useSearchFiltersWithURL = () => {
 		hasActiveFilters: Boolean(
 			filters.NomeOuDescricao ||
 			filters.codigoMunicipio ||
-			filters.categorias ||
+			filters.categorias.length > 0 ||
 			filters.tiposEvento ||
 			filters.generosMusicais
 		),
@@ -224,7 +232,7 @@ export const useSearchFiltersWithURL = () => {
 		clearFilters: () => {
 			const clearedFilters: SearchFilters = {
 				codigoMunicipio: null,
-				categorias: null,
+				categorias: [],
 				tiposEvento: null,
 				generosMusicais: null,
 				ordenarPorAvaliacao: false,

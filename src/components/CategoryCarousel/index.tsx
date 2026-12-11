@@ -85,21 +85,17 @@ export const CategoryCarousel = () => {
 				>
 					{HOME_CATEGORIES.map((category) => (
 						// Cards on screen: 2 and a bit on phones (the cut one says
-						// "swipe"), then 3, 4, 5 and 6 on wide screens
+						// "swipe"), then 3, 4, and all 5 from laptops up
 						<li
-							key={category.id}
-							className="flex-none snap-start w-[42%] sm:w-[calc((100%-2rem)/3)] md:w-[calc((100%-3rem)/4)] lg:w-[calc((100%-4rem)/5)] xl:w-[calc((100%-5rem)/6)]"
+							key={category.key}
+							className="flex-none snap-start w-[42%] sm:w-[calc((100%-2rem)/3)] md:w-[calc((100%-3rem)/4)] lg:w-[calc((100%-4rem)/5)]"
 						>
 							<Link
 								to="/search"
-								// The Search page reads the whole option ({ value, label })
-								search={{
-									categorias: {
-										value: String(category.id),
-										label: category.name,
-									},
-								}}
-								aria-label={`${category.name}: ${category.title}`}
+								// The Search page reads whole options ({ value, label }); a
+								// joined card (Duo + Trio) sends all of its categories
+								search={{ categorias: [...category.categories] }}
+								aria-label={`${category.categories.map((c) => c.label).join(" e ")}: ${category.title}`}
 								className="block rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500"
 							>
 								<PromoCard
