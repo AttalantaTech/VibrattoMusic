@@ -84,11 +84,11 @@ export const CategoryCarousel = () => {
 					className="flex gap-4 overflow-x-auto pb-4 snap-x snap-mandatory scroll-smooth [scrollbar-width:thin]"
 				>
 					{HOME_CATEGORIES.map((category) => (
-						// Cards on screen: 2 and a bit on phones (the cut one says
+						// Cards on screen: 1 and a half on phones (the cut one says
 						// "swipe"), then 3, 4, and all 5 from laptops up
 						<li
 							key={category.key}
-							className="flex-none snap-start w-[42%] sm:w-[calc((100%-2rem)/3)] md:w-[calc((100%-3rem)/4)] lg:w-[calc((100%-4rem)/5)]"
+							className="flex-none snap-start w-[60%] sm:w-[calc((100%-2rem)/3)] md:w-[calc((100%-3rem)/4)] lg:w-[calc((100%-4rem)/5)]"
 						>
 							<Link
 								to="/search"

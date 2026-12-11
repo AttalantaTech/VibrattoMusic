@@ -37,8 +37,8 @@ export const HOME_CATEGORIES: ReadonlyArray<HomeCategory> = [
 			{ value: "3", label: "Duo" },
 			{ value: "2", label: "Trio" },
 		],
-		title: "Formações intimistas, clima inesquecível",
-		text: "Duos e trios de MPB, forró, sertanejo e muito mais.",
+		title: "Duos e trios",
+		text: "Música de qualidade em formato reduzido para cerimônias, aniversários, confraternizações e muito mais.",
 		image: duoTrio,
 	},
 	{
@@ -62,7 +62,7 @@ export const HOME_CATEGORIES: ReadonlyArray<HomeCategory> = [
 			{ value: "9", label: "Staff (Roadie)" },
 		],
 		title: "Produtores e staffs",
-		text: "Contrate profissionais qualificados para fazer acontecer o seu show.",
+		text: "Faça seu evento e seu show acontecer com organização e eficiência.",
 		image: produtorStaff,
 	},
 ];

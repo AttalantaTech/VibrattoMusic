@@ -32,7 +32,7 @@ export const PromoCard = ({ description, title, imgSrc }: PromoCardProps) => {
 				<h3 className="text-sm sm:text-base font-semibold leading-snug drop-shadow-md">
 					{title}
 				</h3>
-				<p className="text-xs sm:text-[13px] font-normal leading-snug mt-1 text-white/90 drop-shadow-md line-clamp-3">
+				<p className="text-xs sm:text-[13px] font-normal leading-snug mt-1 text-white/90 drop-shadow-md">
 					{description}
 				</p>
 			</div>
