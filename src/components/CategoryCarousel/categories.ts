@@ -28,7 +28,7 @@ export const HOME_CATEGORIES: ReadonlyArray<HomeCategory> = [
 	{
 		key: "banda",
 		categories: [{ value: "1", label: "Banda" }],
-		title: "Bandas",
+		title: "Bandas de Diversos Estilos",
 		text: "Garanta a animação da sua festa, encontre o artista ideal para seu evento.",
 		image: banda,
 	},
