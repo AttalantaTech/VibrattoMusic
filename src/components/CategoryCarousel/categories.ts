@@ -46,7 +46,7 @@ export const HOME_CATEGORIES: ReadonlyArray<HomeCategory> = [
 		key: "instrumentista",
 		categories: [{ value: "5", label: "Instrumentista Solo" }],
 		title: "Instrumentistas solo",
-		text: "Um instrumento, muita emoção. Sax, violino, piano e mais para momentos especiais.",
+		text: "Encontre músicos de diversos instrumentos para sua banda ou para seu evento.",
 		image: instrumentista,
 	},
 	{
