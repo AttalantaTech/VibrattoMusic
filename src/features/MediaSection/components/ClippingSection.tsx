@@ -6,7 +6,6 @@ import {
 	isEpsFile,
 	isMP4File,
 	isPdfFile,
-	isPngImage,
 	videoThumbnailSource,
 } from "@/utils/validation";
 import type { FilePropsLocal } from "@/api/types";
@@ -126,7 +125,7 @@ export function ClippingSection({
 											markAsLoaded(file.link);
 										}}
 										className={`w-full h-full object-contain transition-opacity duration-300 
-																		${isPngImage(file.link) ? "bg-white" : "bg-black"} ${
+																		bg-white ${
 																			loadingMap[file.link]
 																				? "opacity-100"
 																				: "opacity-0"

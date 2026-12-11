@@ -1,4 +1,3 @@
-import { isPngImage } from "@/utils/validation";
 import { Camera, Loader2, Trash2, Upload } from "lucide-react";
 import type { DragEvent } from "react";
 import { useRef, useState, type ChangeEvent } from "react";
@@ -98,7 +97,7 @@ export const ImageUploadArea = ({
 								onLoad={() => {
 									setImageLoaded(true);
 								}}
-								className={`w-full h-full object-contain border border-black-200 ${isPngImage(currentImage) ? "bg-white" : "bg-black"} 
+								className={`w-full h-full object-contain border border-black-200 bg-white 
 								rounded-lg transition-opacity duration-300 ${
 									imageLoaded ? "opacity-100" : "opacity-0"
 								}`}

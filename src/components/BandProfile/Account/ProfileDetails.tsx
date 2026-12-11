@@ -13,7 +13,6 @@ import {
 	isEpsFile,
 	isMP4File,
 	isPdfFile,
-	isPngImage,
 	videoThumbnailSource,
 } from "@/utils/validation";
 import { EpsFilePreview } from "@/components/cards/EpsFilePreview/EpsFilePreview";
@@ -66,7 +65,7 @@ const VideoTile = ({
 	link: string;
 	onLoaded?: () => void;
 }) => (
-	<div className="relative group rounded-lg w-full h-48 sm:h-64 lg:h-[280px] overflow-hidden border border-gray-200 bg-black">
+	<div className="relative group rounded-lg w-full h-48 sm:h-64 lg:h-[280px] overflow-hidden border border-gray-200 bg-white">
 		<video
 			preload="metadata"
 			muted
@@ -197,7 +196,7 @@ export const ProfileDetails = ({ musicalProduct }: ProfileDetailsProps) => {
 																	key={file.id || index}
 																	alt="Band clipping photo"
 																	className={`rounded-lg w-full h-48 sm:h-64 lg:h-[280px] object-contain border border-gray-200
-                                  ${isPngImage(file.link) ? "bg-white" : "bg-black"}`}
+                                  bg-white`}
 																	src={file.link}
 																/>
 
@@ -322,7 +321,7 @@ export const ProfileDetails = ({ musicalProduct }: ProfileDetailsProps) => {
 				<LazyImage
 					alt="Band cover"
 					className={`rounded-lg w-40 h-40 lg:w-72 sm:h-48 lg:h-52 object-contain border border-gray-200
-									${isPngImage(musicalProduct.fotoPerfil ?? "") ? "bg-white" : "bg-black"}`}
+									bg-white`}
 					src={musicalProduct.fotoPerfil}
 				/>
 				<div className="flex flex-col w-full h-full items-center lg:items-start justify-center gap-4">
@@ -469,7 +468,7 @@ export const ProfileDetails = ({ musicalProduct }: ProfileDetailsProps) => {
 												key={image.id || index}
 												alt="Band clipping photo"
 												className={`rounded-lg w-full h-48 sm:h-64 lg:h-[280px] object-contain border border-gray-200
-														${isPngImage(image.link) ? "bg-white" : "bg-black"}`}
+														bg-white`}
 												src={image.link}
 											/>
 

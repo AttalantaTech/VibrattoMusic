@@ -40,7 +40,7 @@ const ViewerVideo = ({ link }: { link: string }) => {
 			autoPlay
 			playsInline
 			preload="auto"
-			className="w-full max-h-[70vh] rounded-md border border-gray-500 bg-black object-contain"
+			className="w-full max-h-[70vh] rounded-md border border-gray-500 bg-white object-contain"
 		>
 			<source src={link} type="video/mp4" />
 		</video>
