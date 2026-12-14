@@ -71,7 +71,7 @@ describe("TermsDialog", () => {
 	it("shows the term and its version", () => {
 		renderDialog();
 
-		expect(screen.getByText("Termos de uso da Vibratto")).toBeTruthy();
+		expect(screen.getByText("Termos de Uso da Vibratto")).toBeTruthy();
 		expect(screen.getByText("Texto do termo")).toBeTruthy();
 		expect(screen.getByText("(versão 2)")).toBeTruthy();
 	});

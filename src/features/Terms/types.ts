@@ -28,14 +28,16 @@ export const TERM_COPY: Record<
 	{ title: string; check: string; intro: string }
 > = {
 	TERMOS_USO: {
-		title: "Termos de uso da Vibratto",
+		title: "Termos de Uso da Vibratto",
 		intro: "Para continuar usando a Vibratto, leia e aceite os termos de uso.",
-		check: "Li e aceito os termos de uso",
+		check:
+			"Li e aceito os Termos de Uso e a Política de Privacidade da Vibratto e declaro ter 18 anos ou mais.",
 	},
 	PUBLICACAOPRODUTOMUSICAL: {
-		title: "Termo de publicação do perfil profissional",
+		title: "Termo de Publicação do Perfil Profissional",
 		intro:
 			"Antes de publicar o seu perfil, leia e aceite o termo de publicação.",
-		check: "Li e aceito o termo de publicação",
+		check:
+			"Declaro que as informações e mídias deste perfil são verdadeiras, que tenho autorização de todos os integrantes e os direitos sobre o conteúdo publicado, e concordo com o Termo de Publicação de Perfil.",
 	},
 };
