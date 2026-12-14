@@ -2,7 +2,6 @@ import { BadgeCheck, Heart, MapPin, Star } from "lucide-react";
 import { Button } from "../../ui/Button/Button";
 import { LazyImage } from "../../ui/LazyImage/LazyImage";
 import { useAuthCheck } from "../../../hooks/useAuthCheck";
-import { isPngImage } from "@/utils/validation";
 import { cn } from "@/lib/utils/cn";
 
 interface ArtistCardProps {
@@ -69,7 +68,7 @@ export const ArtistCard = ({
 				<LazyImage
 					alt={`Foto de ${name}`}
 					className={`w-full h-full object-contain group-hover:scale-105 transition-transform duration-300
-						${isPngImage(imgSrc || "") ? "bg-white" : "bg-black"}
+						bg-white
 						`}
 					src={imgSrc}
 				/>
