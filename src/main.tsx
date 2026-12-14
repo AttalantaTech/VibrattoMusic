@@ -5,7 +5,8 @@ import App from "./App.tsx";
 import { routeTree } from "./routeTree.gen.ts";
 import "./styles/tailwind.css";
 
-const router = createRouter({ routeTree });
+// A new page or menu opens at the top; "back" returns to where it was
+const router = createRouter({ routeTree, scrollRestoration: true });
 
 declare module "@tanstack/react-router" {
 	interface Register {
