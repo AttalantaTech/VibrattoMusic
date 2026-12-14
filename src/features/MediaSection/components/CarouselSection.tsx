@@ -3,7 +3,6 @@ import { SectionHeader } from "./shared/SectionHeader";
 import { Loader2, X } from "lucide-react";
 import {
 	isMP4File,
-	isPngImage,
 	videoThumbnailSource,
 } from "@/utils/validation";
 import { TextAreaField } from "@/components/forms/TextAreaField/TextAreaField";
@@ -92,7 +91,7 @@ export function CarouselSection({
 												markAsLoaded(file.link);
 											}}
 											className={`w-full h-full object-contain border border-gray-200 
-															${isPngImage(file.link) ? "bg-white" : "bg-black"}  transition-opacity duration-300 ${
+															bg-white  transition-opacity duration-300 ${
 																loadingMap[file.link]
 																	? "opacity-100"
 																	: "opacity-0"

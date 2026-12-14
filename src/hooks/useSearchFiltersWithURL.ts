@@ -160,6 +160,8 @@ export const useSearchFiltersWithURL = () => {
 					}),
 					...(newFilters.NomeOuDescricao && { q: newFilters.NomeOuDescricao }),
 				} as any,
+				// Changing a filter keeps the page where it is
+				resetScroll: false,
 			});
 		},
 		[navigate]
