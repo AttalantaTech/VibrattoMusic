@@ -9,57 +9,27 @@ import {
 	Search,
 } from "lucide-react";
 
-import { LazyImage } from "../components/ui/LazyImage/LazyImage";
-
 import type { FunctionComponent } from "../common/types";
 import { MainLayout } from "../components/layout/MainLayout";
 import { Button } from "../components/ui/Button/Button";
 import { DropdownSelect } from "../components/ui/DropdownSelect/DropdownSelect";
 import { ArtistCardWithFavorites } from "../components/cards/ArtistCard/ArtistCardWithFavorites";
-import { PromoCard } from "../components/cards/PromoCard/PromoCard";
 import { TestimonialCard } from "../components/cards/TestimonialCard/TestimonialCard";
 import { FAQAccordion } from "../components/cards/FAQAccordion/FAQAccordion";
 import { VibrattoLogo } from "../components/VibrattoLogo/VibrattoLogo";
 import { BrowseLinks } from "@/components/BrowseLinks";
 import { RecentlyViewed } from "@/components/RecentlyViewed";
+import { CategoryCarousel } from "@/components/CategoryCarousel";
+import { NearbyProfessionals } from "@/components/NearbyProfessionals";
 import { useAuthStore } from "../store/authStore";
 // Removed imports that are now handled by ArtistCardWithFavorites
-import { useHomePageImages } from "../hooks/useFilters";
+import { HomeBanners } from "@/components/HomeBanners";
 import { useSearchMusicalProducts } from "../hooks/useMusicalProducts";
 import type { MusicalProductSearchRequest } from "@/api/types";
-import { useUser } from "@/hooks/useUser";
 import { InputField } from "@/components/forms/InputField/InputField";
 import { useDebounce } from "@/hooks/useDebounceSimple";
 import { useFilterLookup } from "@/features/MusicalProfile/hooks/useFilterLookup";
 import type { Option } from "@/components/forms/Select/Select";
-
-const promos = [
-	{
-		title: "Encontre a opção perfeita para o seu evento",
-		description: "Escolha entre bandas, trios e muitas mais!",
-		imgSrc: undefined,
-	},
-	{
-		title: "Transforme seu evento com os melhores profissionais",
-		description: "Produtores, roadies e muito mais à sua disposição.",
-		imgSrc: undefined,
-	},
-	{
-		title: "Para todas as ocasiões:",
-		description: "Casamentos, bares, formaturas e muito mais",
-		imgSrc: undefined, // This will show the placeholder
-	},
-	{
-		title: "Para todas as ocasiões:",
-		description: "Casamentos, bares, formaturas e muito mais",
-		imgSrc: undefined,
-	},
-	{
-		title: "Para todas as ocasiões:",
-		description: "Casamentos, bares, formaturas e muito mais",
-		imgSrc: undefined, // This will show the placeholder
-	},
-];
 
 const faqData = [
 	{
@@ -117,9 +87,6 @@ export const Home = (): FunctionComponent => {
 		cityPageSize: 20,
 		searchCityByName: searchCity,
 	});
-
-	const { data: homePageImages } = useHomePageImages();
-	const { data: userData } = useUser();
 
 	// Build search filters based on dropdown selections
 	const searchFilters = useMemo(() => {
@@ -298,48 +265,12 @@ export const Home = (): FunctionComponent => {
 
 				{/* Content */}
 				<div className="w-full flex flex-col justify-center items-center gap-7">
-					{/* Hero Image */}
-					<div className="w-full max-w-9xl mx-auto">
-						{!hasActiveFilters &&
-						homePageImages &&
-						homePageImages.length > 0 ? (
-							<div className="relative w-full max-h-[394px] xl:rounded-lg">
-								<div className="relative w-full h-full object-cover rounded-sm border">
-									<LazyImage
-										alt="Band gallery photo"
-										className="w-full max-h-[394px] object-cover rounded-sm"
-										src={homePageImages[0]?.Link ?? ""}
-									/>
-								</div>
-
-								<div
-									style={{
-										background: `rgba(0, 0, 0, 0.25)`,
-									}}
-									className="absolute inset-0 overflow-hidden"
-								/>
-
-								{!userData && (
-									<Link to="/welcome" className="w-full">
-										<Button
-											variant="secondary"
-											className="absolute top-1/2 left-1/2 w-[80%] md:w-[50%] lg:w-[30%] h-[60px] bg-white -translate-x-1/2 -translate-y-1/2 border-gray-300 text-gray-700"
-										>
-											Cadastre-se
-										</Button>
-									</Link>
-								)}
-							</div>
-						) : (
-							<>
-								{!hasActiveFilters && (
-									<div className="animate-pulse w-full h-48 sm:h-64 md:h-80 lg:h-96 xl:h-[28rem] max-w-9xl">
-										<div className="bg-gray-300 h-full xl:rounded-lg w-full"></div>
-									</div>
-								)}
-							</>
-						)}
-					</div>
+					{/* Banners: hirer and professional */}
+					{!hasActiveFilters && (
+						<div className="w-full max-w-9xl mx-auto">
+							<HomeBanners isLoggedIn={isAuthenticated} />
+						</div>
+					)}
 					{/* Where the person left off; not while filtering */}
 					{!hasActiveFilters && <RecentlyViewed />}
 					{/* Best Rated */}
@@ -465,53 +396,13 @@ export const Home = (): FunctionComponent => {
 							)}
 						</div>
 					</div>
-					{/* Highlights */}
-					<div className="w-full flex flex-col justify-center items-center py-8 px-4 sm:px-8 lg:px-12 xl:px-16 gap-7 max-w-9xl mx-auto">
-						<div className="flex w-full justify-start">
-							<h1 className="font-bold text-xl sm:text-2xl lg:text-3xl">
-								Destaques
-							</h1>
-						</div>
-
-						{/* Phones: sideways carousel (stacked, the 5 cards took ~2000px).
-						    From sm to lg: wrapped grid */}
-						<div className="flex max-sm:overflow-x-auto max-sm:snap-x max-sm:snap-mandatory max-sm:pb-4 sm:flex-wrap sm:justify-center gap-4 sm:gap-6 w-full xl:hidden">
-							{promos.map((promo, index) => (
-								<div
-									key={index}
-									className="max-sm:flex-none max-sm:w-64 max-sm:snap-start sm:w-80 lg:w-72"
-								>
-									<PromoCard
-										description={promo.description}
-										title={promo.title}
-										imgSrc={promo.imgSrc}
-									/>
-								</div>
-							))}
-						</div>
-
-						{/* Extra Large: Grid layout with 5 columns */}
-						<div className="hidden xl:grid xl:grid-cols-5 gap-4 2xl:gap-6 w-full max-w-7xl mx-auto">
-							{promos.map((promo, index) => (
-								<div key={index} className="w-full">
-									<PromoCard
-										description={promo.description}
-										title={promo.title}
-										imgSrc={promo.imgSrc}
-									/>
-								</div>
-							))}
-						</div>
-					</div>
+					{/* Where the person is; not while filtering */}
+					{!hasActiveFilters && <NearbyProfessionals />}
+					{/* Categories (took the place of "Destaques") */}
+					<CategoryCarousel />
 					{/* A thin line, as wide as the pills, marks where each one ends;
 					    the white gap alone left the three floating */}
 					<div className="w-full max-w-5xl mx-auto px-4 divide-y divide-gray-200">
-						<BrowseLinks
-							title="Categorias"
-							options={categoryOptions}
-							searchKey="categorias"
-							showSeeAll
-						/>
 						<BrowseLinks
 							title="Tipos de Evento"
 							options={eventTypeOptions}

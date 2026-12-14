@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { Button } from "../components/ui/Button/Button";
 import { BackToHomeLink, HomeLogoLink } from "../components/auth/HomeLinks";
 import { useAuthStore } from "../store/authStore";
@@ -10,7 +10,11 @@ import { Checkbox } from "@/components/ui/Checkbox/Checkbox";
 type UserRole = "contratante" | "musico";
 
 export const UserTypeSelection = () => {
-	const [selectedRoles, setSelectedRoles] = useState<Set<UserRole>>(new Set());
+	// A Home banner sends ?tipo= so the role starts ticked (still changeable)
+	const { tipo } = useSearch({ from: "/welcome" });
+	const [selectedRoles, setSelectedRoles] = useState<Set<UserRole>>(
+		() => new Set(tipo ? [tipo] : [])
+	);
 	const navigate = useNavigate();
 	const { user, updateUser } = useAuthStore();
 
@@ -93,6 +97,7 @@ export const UserTypeSelection = () => {
 					>
 						<div className="absolute top-3 right-3 w-5 h-5  flex items-center justify-center">
 							<Checkbox
+								checked={selectedRoles.has("contratante")}
 								onClick={() => {
 									handleRoleToggle("contratante");
 								}}
@@ -135,6 +140,7 @@ export const UserTypeSelection = () => {
 					>
 						<div className="absolute top-3 right-3 w-5 h-5 flex items-center justify-center">
 							<Checkbox
+								checked={selectedRoles.has("musico")}
 								onClick={() => {
 									handleRoleToggle("musico");
 								}}

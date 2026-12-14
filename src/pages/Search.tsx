@@ -200,14 +200,14 @@ export const SearchPage = () => {
 						isLoadingCategories ? "Carregando..." : "Filtrar por categoria"
 					}
 					options={categoryOptions}
+					// Several, so a joined Home card (Duo + Trio) shows both here
+					multiple
 					selectedOptions={selectedCategories}
 					setSelectedOptions={(options) => {
 						setSelectedCategories(options);
 
-						const option = options.find((item) => item);
-
 						updateFilters({
-							categorias: option,
+							categorias: options,
 							pagina: 1,
 						});
 					}}
