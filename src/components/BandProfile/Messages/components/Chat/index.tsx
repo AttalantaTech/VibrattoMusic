@@ -95,7 +95,7 @@ export const Chat = () => {
 		: 0;
 
 	// The same "Ver proposta" link is shown to both sides of the conversation:
-	// the seller (the conversation's musical product) goes to "Minhas Vendas",
+	// the seller (the conversation's musical product) goes to "Vendas",
 	// the buyer (contractor, or a product hiring another one) to "Contratações"
 	const isSeller =
 		!!currentProductId &&

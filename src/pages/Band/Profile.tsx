@@ -44,10 +44,11 @@ export const BandProfile = () => {
 				{ label: "Mensagens", value: "messages" },
 				{ label: "Agenda", value: "bookings" },
 				{
-					label: "Vendas",
+					// "sales" stays: the e-mails from the back link to tab=sales
+					label: "Meus shows",
 					value: "sales",
 					subTabs: [
-						{ label: "Minhas Vendas", value: "sales" },
+						{ label: "Vendas", value: "sales" },
 						{ label: "Modelos de Contratos", value: "contracts" },
 					],
 				},
