@@ -28,6 +28,9 @@ import { hasContract } from "@/components/BandProfile/Proposals/components/Propo
 import { useProposalActions } from "@/components/BandProfile/Proposals/hooks/useProposalActions";
 import { awaitsDownPayment } from "@/components/BandProfile/Proposals/utils/proposalRoles";
 import { ShowStatusBadge, clientOf, dayParts } from "./ShowParts";
+import { useMusicalProductStore } from "@/store/musicalProduct/useMusicalProductStore";
+import { EventChecklistPanel } from "@/features/Checklist/components/EventChecklistPanel";
+import { useProposalChecklistEvent } from "@/features/Checklist/hooks/useProposalChecklistEvent";
 
 export type EventTab = "contract" | "checklist" | "finance";
 
@@ -38,14 +41,12 @@ const TABS: Array<{
 	soon?: boolean;
 }> = [
 	{ tab: "contract", label: "Contrato", icon: FileSignature },
-	{ tab: "checklist", label: "Checklist", icon: ListChecks, soon: true },
+	{ tab: "checklist", label: "Checklist", icon: ListChecks },
 	{ tab: "finance", label: "Financeiro", icon: Calculator, soon: true },
 ];
 
 /** What a tab not built yet will hold, so Felipe can see the plan in place */
-const COMING_SOON: Record<Exclude<EventTab, "contract">, string> = {
-	checklist:
-		"O checklist deste evento: cronograma da equipe, itens do contratante e os PDFs para compartilhar.",
+const COMING_SOON: Record<"finance", string> = {
 	finance:
 		"Os recebimentos e os gastos deste evento (transporte, equipe, alimentação…), para saber o lucro e fechar o mês.",
 };
@@ -83,6 +84,39 @@ const ContractTab = ({ show }: { show: ProposalResponse }) => {
 					<Download className="mr-2 h-4 w-4" />
 					Baixar Contrato
 				</Button>
+			</div>
+		</div>
+	);
+};
+
+/**
+ * The event's checklist, the same one as on the Checklist screen (prototype:
+ * kept in this browser until the back-end stores it)
+ */
+const ChecklistTab = ({ show }: { show: ProposalResponse }) => {
+	const { activeProduct } = useMusicalProductStore();
+	const { event, isLoading } = useProposalChecklistEvent(
+		activeProduct?.id,
+		show
+	);
+
+	if (isLoading) return <TableSkeleton />;
+	if (!event) {
+		return (
+			<p className="py-8 text-center text-gray-500">
+				O checklist existe a partir do aceite da proposta.
+			</p>
+		);
+	}
+
+	return (
+		<div className="flex flex-col gap-4">
+			<p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+				Versão de demonstração: as marcações ficam salvas só neste navegador até
+				o servidor passar a guardá-las.
+			</p>
+			<div className="rounded-lg border border-gray-200 bg-white p-4 sm:p-5">
+				<EventChecklistPanel event={event} />
 			</div>
 		</div>
 	);
@@ -243,6 +277,8 @@ export const EventDetails = ({ proposalId, onBack }: EventDetailsProps) => {
 			<div role="tabpanel">
 				{tab === "contract" ? (
 					<ContractTab show={show} />
+				) : tab === "checklist" ? (
+					<ChecklistTab show={show} />
 				) : (
 					<div className="rounded-lg border border-dashed border-gray-300 p-8 text-center text-gray-600">
 						<p className="font-medium text-gray-900">Em breve</p>

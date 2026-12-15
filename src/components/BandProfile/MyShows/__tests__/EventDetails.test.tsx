@@ -46,6 +46,26 @@ vi.mock(
 	})
 );
 
+// The checklist itself is the prototype's, tested in features/Checklist
+const checklist = vi.hoisted(() => ({ hasEvent: true }));
+vi.mock("@/store/musicalProduct/useMusicalProductStore", () => ({
+	useMusicalProductStore: () => ({ activeProduct: { id: 7 } }),
+}));
+vi.mock("@/features/Checklist/hooks/useProposalChecklistEvent", () => ({
+	useProposalChecklistEvent: (
+		_profileId: number,
+		proposal: { id: number }
+	) => ({
+		event: checklist.hasEvent ? { key: `proposta-${proposal.id}` } : null,
+		isLoading: false,
+	}),
+}));
+vi.mock("@/features/Checklist/components/EventChecklistPanel", () => ({
+	EventChecklistPanel: ({ event }: { event: { key: string } }) => (
+		<p>Checklist de {event.key}</p>
+	),
+}));
+
 describe("EventDetails", () => {
 	beforeEach(() => {
 		state.isError = false;
@@ -106,6 +126,28 @@ describe("EventDetails", () => {
 			screen.getByText(/saber o lucro e fechar o mês/)
 		).toBeInTheDocument();
 		expect(screen.queryByText("Assinaturas")).not.toBeInTheDocument();
+	});
+
+	it("shows the event's checklist, the same one as on the Checklist screen", () => {
+		checklist.hasEvent = true;
+		render(<EventDetails proposalId={12} onBack={vi.fn()} />);
+
+		fireEvent.click(screen.getByRole("tab", { name: /Checklist/ }));
+		expect(screen.getByText("Checklist de proposta-12")).toBeInTheDocument();
+		expect(screen.getByText(/Versão de demonstração/)).toBeInTheDocument();
+		expect(
+			screen.getByRole("tab", { name: /Checklist/ })
+		).not.toHaveTextContent("Em breve");
+	});
+
+	it("has no checklist before the acceptance", () => {
+		checklist.hasEvent = false;
+		render(<EventDetails proposalId={12} onBack={vi.fn()} />);
+
+		fireEvent.click(screen.getByRole("tab", { name: /Checklist/ }));
+		expect(
+			screen.getByText("O checklist existe a partir do aceite da proposta.")
+		).toBeInTheDocument();
 	});
 
 	it("goes back to the list", () => {
