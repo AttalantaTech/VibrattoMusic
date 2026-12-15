@@ -6,8 +6,10 @@ import {
 	Loader2,
 	PenLine,
 	Repeat,
+	Star,
 	XCircle,
 } from "lucide-react";
+import { useNavigate } from "@tanstack/react-router";
 import type { ProposalResponse } from "../../../../../api/types";
 import { formatDate } from "../../../../../utils/validation";
 import { Button } from "../../../../ui/Button/Button";
@@ -26,6 +28,10 @@ import { Accordion } from "@/components/ui/Accordion";
 import { useState, type ReactNode } from "react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { PdfViewer } from "@/components/PdfViewer/PdfViewer";
+import {
+	canRateEvent,
+	getDemoRating,
+} from "@/features/EventRating/utils/ratingDemo";
 
 interface ProposalDetailsModalProps {
 	mode: "Contracted" | "Contractor";
@@ -67,6 +73,7 @@ export const ProposalDetailsModal = ({
 
 	const { user } = useAuthStore();
 	const { activeProduct } = useMusicalProductStore();
+	const navigate = useNavigate();
 
 	// Accordion sections state
 	const [expandedSections, setExpandedSections] = useState({
@@ -110,6 +117,22 @@ export const ProposalDetailsModal = ({
 		!viewerIsContractor &&
 		acceptsCounterProposal(proposal) &&
 		!!onCounterProposal;
+
+	// Only who hired rates, once the event is over (decided with Felipe on
+	// 10/12/2026: here, not in a menu). Demonstration: the rating lives in this
+	// browser until the API has a route for it
+	const canRate = viewerIsContractor && canRateEvent(proposal);
+	const givenRating = canRate
+		? getDemoRating(proposal.identificadorUnico)
+		: null;
+
+	const openRating = () => {
+		onClose();
+		void navigate({
+			to: "/avaliar/$id",
+			params: { id: proposal.identificadorUnico },
+		});
+	};
 
 	if (!isOpen) return null;
 
@@ -339,6 +362,30 @@ export const ProposalDetailsModal = ({
 								<span className="font-medium">Contratação Concluída</span>
 							</div>
 						)}
+
+						{canRate &&
+							(givenRating ? (
+								// Already rated: shows the score and opens it again
+								<Button
+									variant="outline"
+									onClick={openRating}
+									aria-label={`Avaliado: nota ${givenRating.nota} de 5. Ver avaliação`}
+								>
+									<Star
+										className="h-4 w-4 mr-2 text-yellow-500"
+										fill="currentColor"
+									/>
+									Avaliado · {givenRating.nota}/5
+								</Button>
+							) : (
+								<Button
+									className="bg-primary-600 hover:bg-primary-700"
+									onClick={openRating}
+								>
+									<Star className="h-4 w-4 mr-2" />
+									Avaliação do evento
+								</Button>
+							))}
 
 						<Button variant="secondary" onClick={onClose}>
 							Fechar

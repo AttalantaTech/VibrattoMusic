@@ -8,6 +8,7 @@ vi.mock("@/components/PdfViewer/PdfViewer", () => ({
 }));
 
 let status = "Pendente";
+let dataInicio = "2026-10-30";
 vi.mock("@/hooks/useProposals", () => ({
 	useProposalByNumber: (id: number | null) => ({
 		data: id
@@ -16,6 +17,8 @@ vi.mock("@/hooks/useProposals", () => ({
 					identificadorUnico: "abc",
 					status: { id: 1, nome: status },
 					dataCriacao: "2026-10-29",
+					dataInicio,
+					dataFim: null,
 					contratante: { id: 7, nome: "Maria" },
 					nomeContratante: "",
 					produtoMusical: { id: 3, nome: "Banda" },
@@ -78,6 +81,8 @@ const asBand = () => {
 describe("ProposalViewer", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
+		localStorage.clear();
+		dataInicio = "2026-10-30";
 	});
 
 	it("the contractor accepts a pending proposal from the chat", async () => {
@@ -200,5 +205,52 @@ describe("ProposalViewer", () => {
 		);
 
 		expect(screen.queryByText("Detalhes da Proposta")).toBeNull();
+	});
+	it("the contractor rates a finished event from the details", () => {
+		status = "ContratacaoConcluida";
+		asContractor();
+		const onClose = vi.fn();
+		render(
+			<ProposalViewer proposalId={17} isSeller={false} onClose={onClose} />
+		);
+
+		fireEvent.click(screen.getByText("Avaliação do evento"));
+
+		expect(onClose).toHaveBeenCalled();
+		expect(navigate).toHaveBeenCalledWith({
+			to: "/avaliar/$id",
+			params: { id: "abc" },
+		});
+	});
+
+	it("an event already rated shows its score instead", () => {
+		status = "ContratacaoConcluida";
+		asContractor();
+		localStorage.setItem(
+			"vibratto-event-rating-demo",
+			JSON.stringify({ abc: { nota: 4, criterios: {}, comentario: "" } })
+		);
+		render(
+			<ProposalViewer proposalId={18} isSeller={false} onClose={vi.fn()} />
+		);
+
+		expect(screen.queryByText("Avaliação do evento")).toBeNull();
+		expect(screen.getByText(/Avaliado · 4\/5/)).toBeTruthy();
+	});
+
+	it("no rating before the event, nor for the band", () => {
+		status = "ContratacaoConcluida";
+		dataInicio = "2099-01-01";
+		asContractor();
+		const { unmount } = render(
+			<ProposalViewer proposalId={19} isSeller={false} onClose={vi.fn()} />
+		);
+		expect(screen.queryByText("Avaliação do evento")).toBeNull();
+		unmount();
+
+		dataInicio = "2026-10-30";
+		asBand();
+		render(<ProposalViewer proposalId={20} isSeller onClose={vi.fn()} />);
+		expect(screen.queryByText("Avaliação do evento")).toBeNull();
 	});
 });

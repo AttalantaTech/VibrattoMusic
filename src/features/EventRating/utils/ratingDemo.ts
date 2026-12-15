@@ -2,11 +2,15 @@
  * DEMONSTRATION ONLY: there's no rating route in the API yet, so the rating
  * stays in this browser. When the back-end has the route, this file goes away
  */
+// Agreed with Felipe on 10/12/2026. "Qualidade da apresentação" left because
+// the overall score already covers it; "Comunicação antes do evento" goes in
+// the comment (or in Profissionalismo)
 export const CRITERIA = [
 	{ key: "pontualidade", label: "Pontualidade" },
-	{ key: "apresentacao", label: "Qualidade da apresentação" },
-	{ key: "comunicacao", label: "Comunicação antes do evento" },
 	{ key: "profissionalismo", label: "Profissionalismo" },
+	{ key: "presencaPalco", label: "Presença de palco" },
+	{ key: "figurino", label: "Figurino" },
+	{ key: "repertorio", label: "Repertório" },
 ] as const;
 
 export type CriterionKey = (typeof CRITERIA)[number]["key"];
@@ -81,3 +85,20 @@ export const eventHasHappened = (
 	].join("-");
 	return day < todayIso;
 };
+
+/**
+ * The event is finished: the hiring is "Contratação Concluída" and the event
+ * already happened. There's no "Finalizado" status in the API, so it comes
+ * from the date. The details dialog's button and the rating page both ask
+ * this, so they never disagree
+ */
+export const canRateEvent = (
+	proposal: {
+		status: { nome: string };
+		dataFim?: string | null;
+		dataInicio?: string | null;
+	},
+	today = new Date()
+): boolean =>
+	proposal.status.nome === "ContratacaoConcluida" &&
+	eventHasHappened(proposal.dataFim, proposal.dataInicio, today);

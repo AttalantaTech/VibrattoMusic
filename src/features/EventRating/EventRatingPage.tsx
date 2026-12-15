@@ -27,6 +27,7 @@ import {
 	CRITERIA,
 	type CriterionKey,
 	type EventRating,
+	canRateEvent,
 	clearDemoRating,
 	eventHasHappened,
 	getDemoRating,
@@ -135,6 +136,7 @@ export const EventRatingPage = ({
 		);
 	}
 
+	const canRate = canRateEvent(proposal);
 	const happened = eventHasHappened(proposal.dataFim, proposal.dataInicio);
 
 	const eventCard = (
@@ -258,9 +260,11 @@ export const EventRatingPage = ({
 
 						{eventCard}
 
-						{!happened ? (
+						{!canRate ? (
 							<div className="rounded-xl border border-gray-200 bg-gray-50 p-6 text-center text-gray-700">
-								A avaliação fica disponível no dia seguinte ao evento.
+								{happened
+									? "Só é possível avaliar eventos com a contratação concluída."
+									: "A avaliação fica disponível no dia seguinte ao evento."}
 							</div>
 						) : (
 							<form
