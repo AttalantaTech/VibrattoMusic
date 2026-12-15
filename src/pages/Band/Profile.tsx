@@ -19,6 +19,7 @@ import { useState } from "react";
 import { useMusicalProductStore } from "@/store/musicalProduct/useMusicalProductStore";
 import { ChecklistTab } from "@/components/BandProfile/Checklist/ChecklistTab";
 import { BandRegistrationProvider } from "@/contexts/BandRegistrationContext";
+import { BandRatingsTab } from "@/features/EventRating/BandRatingsTab";
 
 export const BandProfile = () => {
 	// Use URL-synced tab state
@@ -48,6 +49,8 @@ export const BandProfile = () => {
 					value: "sales",
 					subTabs: [
 						{ label: "Minhas Vendas", value: "sales" },
+						// Provisional: moves when the menu becomes "Meus shows"
+						{ label: "Avaliações", value: "ratings" },
 						{ label: "Modelos de Contratos", value: "contracts" },
 					],
 				},
@@ -87,6 +90,8 @@ export const BandProfile = () => {
 				return <ProposalsTab productId={activeProductId} />;
 			case "contracts":
 				return <ContractsTab />;
+			case "ratings":
+				return <BandRatingsTab />;
 			case "checklist":
 				return <ChecklistTab />;
 			case "favorites":

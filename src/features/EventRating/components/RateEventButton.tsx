@@ -1,12 +1,14 @@
+import { useState } from "react";
 import { Star } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
 import type { ProposalResponse } from "@/api/types";
 import { Button } from "@/components/ui/Button/Button";
 import { canRateEvent, getDemoRating } from "../utils/ratingDemo";
+import { RatingDialog } from "./RatingDialog";
 
 interface RateEventButtonProps {
 	proposal: ProposalResponse;
-	/** Only who hired rates; the band never sees it */
+	/** Who hired rates it; the band only sees the rating once it exists */
 	isContractor: boolean;
 	/** Closes the dialog before going to the rating page */
 	onClose: () => void;
@@ -14,11 +16,12 @@ interface RateEventButtonProps {
 }
 
 /**
- * "Avaliação do evento" once the event is over, or "Avaliado · n/5" after it
- * was rated. Decided with Felipe on 10/12/2026: in the event's details, not in
- * a menu. It sits in all three dialogs (progress, proposal and contract): the
- * hiring list opens any of them. Demonstration: the rating lives in this
- * browser until the API has a route for it
+ * Contractor: "Avaliação do evento" once the event is over, or "Avaliado ·
+ * n/5" after it was rated (opens the rating page). Band: "Ver avaliação · n/5"
+ * once rated, opening what was answered over the dialog. Decided with Felipe
+ * on 10/12/2026: in the event's details, not in a menu. It sits in all three
+ * dialogs (progress, proposal and contract): the lists open any of them.
+ * Demonstration: the rating lives in this browser until the API has a route
  */
 export const RateEventButton = ({
 	proposal,
@@ -27,10 +30,35 @@ export const RateEventButton = ({
 	size,
 }: RateEventButtonProps) => {
 	const navigate = useNavigate();
+	const [showRating, setShowRating] = useState(false);
 
-	if (!isContractor || !canRateEvent(proposal)) return null;
+	if (!canRateEvent(proposal)) return null;
 
 	const givenRating = getDemoRating(proposal.identificadorUnico);
+
+	if (!isContractor) {
+		if (!givenRating) return null;
+		return (
+			<>
+				<Button
+					size={size}
+					variant="outline"
+					onClick={() => {
+						setShowRating(true);
+					}}
+				>
+					<Star className="mr-2 h-4 w-4 text-yellow-500" fill="currentColor" />
+					Ver avaliação · {givenRating.nota}/5
+				</Button>
+				<RatingDialog
+					rated={showRating ? { proposal, rating: givenRating } : null}
+					onClose={() => {
+						setShowRating(false);
+					}}
+				/>
+			</>
+		);
+	}
 
 	const openRating = () => {
 		onClose();

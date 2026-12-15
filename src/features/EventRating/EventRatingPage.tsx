@@ -1,11 +1,9 @@
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { format, parseISO } from "date-fns";
 import {
 	CalendarDays,
 	CheckCircle2,
 	Clock,
-	Info,
 	Loader2,
 	MapPin,
 	Music,
@@ -23,6 +21,8 @@ import { useAuthStore } from "@/store/authStore";
 import { cn } from "@/lib/utils/cn";
 import { StarRating } from "./components/StarRating";
 import { RatingSummary } from "./components/RatingSummary";
+import { DemoBanner } from "./components/DemoBanner";
+import { eventLabel, formatDay } from "./utils/eventLabel";
 import {
 	COMMENT_MAX,
 	CRITERIA,
@@ -34,20 +34,6 @@ import {
 	getDemoRating,
 	saveDemoRating,
 } from "./utils/ratingDemo";
-
-// Day only: a bare date would shift a day back in UTC-3
-const formatDay = (date: string | null | undefined) =>
-	date ? format(parseISO(date.slice(0, 10)), "dd/MM/yyyy") : "-";
-
-const DemoBanner = () => (
-	<div className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-		<Info size={18} className="mt-0.5 shrink-0" />
-		<p>
-			<strong>Versão de demonstração.</strong> A avaliação fica só neste
-			navegador e não é enviada ao servidor.
-		</p>
-	</div>
-);
 
 interface EventRatingPageProps {
 	identificadorUnico: string;
@@ -204,7 +190,7 @@ export const EventRatingPage = ({
 							<RatingSummary
 								rating={saved}
 								raterName={user?.nome ?? "Você"}
-								eventLabel={`${proposal.tipoEvento?.nome ?? "Evento"} · ${formatDay(proposal.dataInicio)}`}
+								eventLabel={eventLabel(proposal)}
 							/>
 							<p className="text-xs text-gray-500">
 								A avaliação não pode ser refeita depois de enviada.

@@ -102,3 +102,64 @@ export const canRateEvent = (
 ): boolean =>
 	proposal.status.nome === "ContratacaoConcluida" &&
 	eventHasHappened(proposal.dataFim, proposal.dataInicio, today);
+
+export interface RatingsOverview {
+	total: number;
+	/** Average overall score, one decimal; 0 without ratings */
+	average: number;
+	/** How many gave each overall score: index 0 = 1 star ... 4 = 5 stars */
+	distribution: [number, number, number, number, number];
+	/** Average of each criterion over the ratings that scored it */
+	criteria: Array<{
+		key: CriterionKey;
+		label: string;
+		average: number;
+		count: number;
+	}>;
+	/** Of those who answered "would recommend", how many said yes */
+	recommend: { yes: number; answered: number };
+}
+
+const oneDecimal = (value: number) => Math.round(value * 10) / 10;
+
+/** The band's overview: what the "Avaliações" tab shows on top */
+export const summarizeRatings = (
+	ratings: ReadonlyArray<EventRating>
+): RatingsOverview => {
+	const distribution = [1, 2, 3, 4, 5].map(
+		(star) => ratings.filter((rating) => rating.nota === star).length
+	) as RatingsOverview["distribution"];
+
+	const total = ratings.length;
+	const average = total
+		? oneDecimal(ratings.reduce((sum, rating) => sum + rating.nota, 0) / total)
+		: 0;
+
+	const criteria = CRITERIA.map(({ key, label }) => {
+		const scores = ratings
+			.map((rating) => rating.criterios[key])
+			.filter((score): score is number => !!score);
+		return {
+			key,
+			label,
+			count: scores.length,
+			average: scores.length
+				? oneDecimal(
+						scores.reduce((sum, score) => sum + score, 0) / scores.length
+					)
+				: 0,
+		};
+	});
+
+	const answered = ratings.filter((rating) => rating.recomenda !== null);
+	return {
+		total,
+		average,
+		distribution,
+		criteria,
+		recommend: {
+			yes: answered.filter((rating) => rating.recomenda).length,
+			answered: answered.length,
+		},
+	};
+};

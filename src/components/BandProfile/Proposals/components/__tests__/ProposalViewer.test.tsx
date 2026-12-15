@@ -258,7 +258,30 @@ describe("ProposalViewer", () => {
 		expect(screen.getByText(/Avaliado · 4\/5/)).toBeTruthy();
 	});
 
-	it("no rating before the event, nor for the band", () => {
+	it("the band sees the rating it got, over the dialog", async () => {
+		status = "ContratacaoConcluida";
+		asBand();
+		localStorage.setItem(
+			"vibratto-event-rating-demo",
+			JSON.stringify({
+				abc: {
+					nota: 4,
+					criterios: { figurino: 5 },
+					comentario: "Muito bom",
+					recomenda: true,
+					data: "2026-12-15",
+				},
+			})
+		);
+		render(<ProposalViewer proposalId={22} isSeller onClose={vi.fn()} />);
+
+		fireEvent.click(screen.getByText(/Ver avaliação · 4\/5/));
+
+		expect(await screen.findByText("Muito bom")).toBeTruthy();
+		expect(screen.getByLabelText("Figurino: 5 de 5")).toBeTruthy();
+	});
+
+	it("no rating before the event; the band can't rate", () => {
 		status = "ContratacaoConcluida";
 		dataInicio = "2099-01-01";
 		asContractor();

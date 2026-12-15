@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { CRITERIA, canRateEvent, eventHasHappened } from "../ratingDemo";
+import {
+	CRITERIA,
+	canRateEvent,
+	eventHasHappened,
+	summarizeRatings,
+	type EventRating,
+} from "../ratingDemo";
 
 describe("event rating: when it opens", () => {
 	const today = new Date(2026, 10, 30); // 30/11/2026
@@ -53,5 +59,59 @@ describe("event rating: criteria (meeting with Felipe, 10/12/2026)", () => {
 			"Figurino",
 			"Repertório",
 		]);
+	});
+});
+
+describe("event rating: the band's overview", () => {
+	const rating = (
+		nota: number,
+		criterios: EventRating["criterios"],
+		recomenda: boolean | null
+	): EventRating => ({
+		nota,
+		criterios,
+		recomenda,
+		comentario: "",
+		data: "2026-12-15",
+	});
+
+	it("averages the overall score and counts each score", () => {
+		const overview = summarizeRatings([
+			rating(5, {}, true),
+			rating(4, {}, true),
+			rating(4, {}, null),
+		]);
+
+		expect(overview.total).toBe(3);
+		expect(overview.average).toBe(4.3);
+		expect(overview.distribution).toEqual([0, 0, 0, 2, 1]);
+	});
+
+	it("each criterion averages only the ratings that scored it", () => {
+		const overview = summarizeRatings([
+			rating(5, { pontualidade: 5, figurino: 3 }, null),
+			rating(3, { pontualidade: 2 }, null),
+		]);
+		const byKey = Object.fromEntries(
+			overview.criteria.map((criterion) => [criterion.key, criterion])
+		);
+
+		expect(byKey.pontualidade).toMatchObject({ average: 3.5, count: 2 });
+		expect(byKey.figurino).toMatchObject({ average: 3, count: 1 });
+		expect(byKey.repertorio).toMatchObject({ average: 0, count: 0 });
+	});
+
+	it("recommendation counts only who answered it", () => {
+		const overview = summarizeRatings([
+			rating(5, {}, true),
+			rating(2, {}, false),
+			rating(4, {}, null),
+		]);
+
+		expect(overview.recommend).toEqual({ yes: 1, answered: 2 });
+	});
+
+	it("without ratings everything is zero", () => {
+		expect(summarizeRatings([])).toMatchObject({ total: 0, average: 0 });
 	});
 });

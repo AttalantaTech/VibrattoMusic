@@ -15,6 +15,7 @@ import type {
 	EventsTableHiresRow,
 	EventsTableSaleData,
 	EventsTableSaleRow,
+	RowRating,
 } from "./types";
 import { GenericTable } from "../ui/Table/Table";
 import { Dropdown } from "../ui/Dropdown/Dropdown";
@@ -31,6 +32,22 @@ interface EventsTableProps {
 	pageSize?: number;
 	mode?: "hires" | "sale" | "budgets";
 }
+
+// "Avaliação do evento" (not rated yet) or "Ver avaliação (n/5)"
+const RatingMenuItem = ({ rating }: { rating: RowRating }) => (
+	<MoreOptionsDropdownItem onClick={rating.onOpen}>
+		<Star
+			size={16}
+			className={rating.given ? "text-yellow-500" : "text-gray-500"}
+			fill={rating.given ? "currentColor" : "none"}
+		/>
+		<p>
+			{rating.given
+				? `Ver avaliação (${rating.given}/5)`
+				: "Avaliação do evento"}
+		</p>
+	</MoreOptionsDropdownItem>
+);
 
 const columnHelperHires = createColumnHelper<EventsTableHiresRow>();
 const columnsHires = [
@@ -109,20 +126,7 @@ const columnsHires = [
 						) : null}
 
 						{/* Finished event: rate it, or see the rating given */}
-						{rating ? (
-							<MoreOptionsDropdownItem onClick={rating.onOpen}>
-								<Star
-									size={16}
-									className={rating.given ? "text-yellow-500" : "text-gray-500"}
-									fill={rating.given ? "currentColor" : "none"}
-								/>
-								<p>
-									{rating.given
-										? `Ver avaliação (${rating.given}/5)`
-										: "Avaliação do evento"}
-								</p>
-							</MoreOptionsDropdownItem>
-						) : null}
+						{rating ? <RatingMenuItem rating={rating} /> : null}
 					</Dropdown>
 				</div>
 			);
@@ -261,6 +265,11 @@ const columnsSale = [
 								<DollarSign color="gray" size={16} />
 								<p>Confirmar Recebimento do Sinal</p>
 							</MoreOptionsDropdownItem>
+						) : null}
+
+						{/* The rating this event got */}
+						{row.original.rating ? (
+							<RatingMenuItem rating={row.original.rating} />
 						) : null}
 					</Dropdown>
 				</div>

@@ -69,6 +69,12 @@ import { entityLinks } from "@/features/message/utils/messageTemplates";
 import { ShareLink } from "@/components/ui/ShareLink/ShareLink";
 import { proposalTitle } from "@/components/BandProfile/Proposals/utils/proposalTitle";
 import { awaitsDownPayment } from "@/components/BandProfile/Proposals/utils/proposalRoles";
+import { RatingDialog } from "@/features/EventRating/components/RatingDialog";
+import {
+	canRateEvent,
+	getDemoRating,
+	type EventRating,
+} from "@/features/EventRating/utils/ratingDemo";
 
 export const SalesTab = () => {
 	const { activeProduct } = useMusicalProductStore();
@@ -93,6 +99,11 @@ export const SalesTab = () => {
 	const [statusFilter, setStatusFilter] = useState<string>("Todos os status");
 	// identificadorUnico of the proposal being shared (null = modal closed)
 	const [shareProposalId, setShareProposalId] = useState<string | null>(null);
+	// Rating shown from the Detalhes menu (null = closed)
+	const [shownRating, setShownRating] = useState<{
+		proposal: ProposalResponse;
+		rating: EventRating;
+	} | null>(null);
 
 	const {
 		data: filteredProposals,
@@ -182,6 +193,21 @@ export const SalesTab = () => {
 		[filteredProposals?.data]
 	);
 
+	// The band only sees a rating once the contractor sent it (demonstration:
+	// rated in this browser)
+	const ratingOf = useCallback((event: ProposalResponse) => {
+		const rating = canRateEvent(event)
+			? getDemoRating(event.identificadorUnico)
+			: null;
+		if (!rating) return undefined;
+		return {
+			given: rating.nota,
+			onOpen: () => {
+				setShownRating({ proposal: event, rating });
+			},
+		};
+	}, []);
+
 	const tableData: EventsTableSaleData =
 		useMemo(
 			() =>
@@ -222,6 +248,7 @@ export const SalesTab = () => {
 						onConfirmDownPayment: awaitsDownPayment(event)
 							? handleOpenConfirmPayment
 							: undefined,
+						rating: ratingOf(event),
 					};
 				}),
 			[
@@ -232,6 +259,7 @@ export const SalesTab = () => {
 				handleEditContract,
 				handleOpenConfirmPayment,
 				handleCounterProposal,
+				ratingOf,
 			]
 		) || [];
 
@@ -339,6 +367,13 @@ export const SalesTab = () => {
 				}}
 				onClose={() => {
 					setProposalToConfirmPayment(null);
+				}}
+			/>
+
+			<RatingDialog
+				rated={shownRating}
+				onClose={() => {
+					setShownRating(null);
 				}}
 			/>
 
