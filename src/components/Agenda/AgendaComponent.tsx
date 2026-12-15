@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/Button/Button";
 import { usePreReservationReminders } from "@/hooks/useDismissedPreReservations";
 import type { PreReservation } from "@/hooks/usePreReservations";
 import { reservationDescription } from "@/utils/agendaProposalLink";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog/ConfirmDialog";
 import { proposalStatusLabel } from "@/components/BandProfile/Proposals/components/ProposalStatusCard/types";
 import { EventModal } from "../BandProfile/Agenda/EventModal/EventModal";
 import { toast } from "sonner";
@@ -54,6 +55,9 @@ export const AgendaComponent = () => {
 		remove: removeReservation,
 		restoreAll: restoreReservations,
 	} = usePreReservationReminders(activeProduct?.id);
+	// "Excluir" asks first: it used to remove the reminder at once
+	const [reservationToRemove, setReservationToRemove] =
+		useState<PreReservation | null>(null);
 
 	// Opens "Novo Evento" filled with the proposal, on top of that day's other
 	// events: saving sends the whole day, so they must be loaded first or the
@@ -386,7 +390,7 @@ export const AgendaComponent = () => {
 												variant="secondary"
 												className="flex-1 sm:flex-none"
 												onClick={() => {
-													removeReservation(reservation);
+													setReservationToRemove(reservation);
 												}}
 											>
 												Excluir
@@ -476,6 +480,31 @@ export const AgendaComponent = () => {
 				initialDate={selectedDate}
 				currentEvent={currentEvent}
 				setCurrentEvent={setCurrentEvent}
+			/>
+
+			<ConfirmDialog
+				open={!!reservationToRemove}
+				onOpenChange={(open) => {
+					if (!open) setReservationToRemove(null);
+				}}
+				title="Excluir lembrete de pré-reserva?"
+				description={
+					reservationToRemove && (
+						<>
+							O lembrete de{" "}
+							<span className="font-medium text-gray-700">
+								{reservationToRemove.client}
+							</span>{" "}
+							em {format(parseISO(reservationToRemove.date), "dd/MM/yyyy")} sai
+							da agenda e do sininho. A proposta não muda e você pode restaurar
+							o lembrete depois.
+						</>
+					)
+				}
+				confirmLabel="Excluir lembrete"
+				onConfirm={() => {
+					if (reservationToRemove) removeReservation(reservationToRemove);
+				}}
 			/>
 		</div>
 	);
