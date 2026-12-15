@@ -10,6 +10,7 @@ const bandProfileSearchSchema = z.object({
 			"bookings",
 			"messages",
 			"sales",
+			"events",
 			"hires",
 			"proposals",
 			"contracts",

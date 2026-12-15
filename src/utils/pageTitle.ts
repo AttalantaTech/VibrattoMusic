@@ -34,6 +34,7 @@ const TAB_NAMES: Record<string, string> = {
 	messages: "Mensagens",
 	bookings: "Agenda",
 	sales: "Vendas",
+	events: "Eventos",
 	contracts: "Modelos de Contratos",
 	hires: "Contratações",
 	proposals: "Propostas",

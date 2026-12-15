@@ -26,6 +26,7 @@ describe("browser tab title", () => {
 		expect(pageNameFor("/band/me")).toBe("Mensagens");
 		expect(pageNameFor("/band/me", { tab: "bookings" })).toBe("Agenda");
 		expect(pageNameFor("/band/me", { tab: "sales" })).toBe("Vendas");
+		expect(pageNameFor("/band/me", { tab: "events" })).toBe("Eventos");
 		expect(pageNameFor("/band/me", { tab: "contracts" })).toBe(
 			"Modelos de Contratos"
 		);

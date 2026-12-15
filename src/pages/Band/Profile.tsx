@@ -10,6 +10,7 @@ import MessagesTab from "../../components/BandProfile/Messages";
 import { ProposalsTab } from "../../components/BandProfile/Proposals/ProposalsTab";
 import { ContractsTab } from "../../components/BandProfile/Contracts/ContractsTab";
 import { SalesTab } from "../../components/BandProfile/Sales/SalesTab";
+import { EventsTab } from "../../components/BandProfile/MyShows/EventsTab";
 import { ProfileTab } from "@/components/BandProfile/Account/ProfileTab";
 import { useOnboardingData } from "@/hooks/useOnboarding";
 import { TriangleAlert } from "lucide-react";
@@ -49,6 +50,7 @@ export const BandProfile = () => {
 					value: "sales",
 					subTabs: [
 						{ label: "Vendas", value: "sales" },
+						{ label: "Eventos", value: "events" },
 						{ label: "Modelos de Contratos", value: "contracts" },
 					],
 				},
@@ -86,6 +88,8 @@ export const BandProfile = () => {
 				return <MyHiresTab />;
 			case "proposals":
 				return <ProposalsTab productId={activeProductId} />;
+			case "events":
+				return <EventsTab />;
 			case "contracts":
 				return <ContractsTab />;
 			case "checklist":
