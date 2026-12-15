@@ -223,6 +223,26 @@ describe("ProposalViewer", () => {
 		});
 	});
 
+	// The hiring list opens any of the three ("Visualizar Contrato" too): the
+	// button only in the proposal's was missed when opened by the contract
+	it.each(["contract", "progress"] as const)(
+		"the rating is offered in the %s view too",
+		(initialView) => {
+			status = "ContratacaoConcluida";
+			asContractor();
+			render(
+				<ProposalViewer
+					proposalId={21}
+					initialView={initialView}
+					isSeller={false}
+					onClose={vi.fn()}
+				/>
+			);
+
+			expect(screen.getByText("Avaliação do evento")).toBeTruthy();
+		}
+	);
+
 	it("an event already rated shows its score instead", () => {
 		status = "ContratacaoConcluida";
 		asContractor();

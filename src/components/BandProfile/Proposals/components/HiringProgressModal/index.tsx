@@ -13,6 +13,7 @@ import {
 	acceptsCounterProposal,
 	awaitsDownPayment,
 } from "../../utils/proposalRoles";
+import { RateEventButton } from "@/features/EventRating/components/RateEventButton";
 
 interface HiringProgressModalProps {
 	proposal: ProposalResponse | null;
@@ -151,6 +152,12 @@ export const HiringProgressModal = ({
 							Fazer Contraproposta
 						</Button>
 					) : null}
+					<RateEventButton
+						proposal={proposal}
+						isContractor={!isSeller}
+						onClose={onClose}
+						size="sm"
+					/>
 					<Button size="sm" variant="secondary" onClick={onClose}>
 						Fechar
 					</Button>

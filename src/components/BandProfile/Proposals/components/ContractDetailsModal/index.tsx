@@ -11,6 +11,7 @@ import { ProposalStatusCard } from "../ProposalStatusCard";
 import { SignatureProgress } from "../SignatureProgress";
 import { DownPaymentNotice } from "../DownPaymentNotice";
 import { awaitsDownPayment } from "../../utils/proposalRoles";
+import { RateEventButton } from "@/features/EventRating/components/RateEventButton";
 
 interface ContractDetailsModalProps {
 	proposal: ProposalResponse | null;
@@ -178,6 +179,11 @@ export const ContractDetailsModal = ({
 							<Download className="mr-2 h-4 w-4" />
 							Baixar Contrato
 						</Button>
+						<RateEventButton
+							proposal={proposal}
+							isContractor={!isSeller}
+							onClose={onClose}
+						/>
 						<Button variant="secondary" onClick={onClose}>
 							Fechar
 						</Button>
