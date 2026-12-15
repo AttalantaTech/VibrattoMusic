@@ -1,13 +1,12 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { createColumnHelper } from "@tanstack/react-table";
-import { format, parseISO } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import {
 	CalendarX2,
-	CheckCircle2,
 	DollarSign,
 	Eye,
 	File,
+	FolderOpen,
 	Share,
 } from "lucide-react";
 import type { ProposalResponse } from "@/api/types";
@@ -23,7 +22,6 @@ import {
 	TableSkeleton,
 } from "@/components/ui/LoadingStates";
 import { ShareLink } from "@/components/ui/ShareLink/ShareLink";
-import { ProposalStatusCard } from "@/components/BandProfile/Proposals/components/ProposalStatusCard";
 import { ProposalViewer } from "@/components/BandProfile/Proposals/components/ProposalViewer";
 import type { ProposalView } from "@/components/BandProfile/Proposals/components/ProposalViewTabs";
 import { ConfirmDownPaymentDialog } from "@/components/BandProfile/Proposals/components/ConfirmDownPaymentDialog";
@@ -32,6 +30,8 @@ import { awaitsDownPayment } from "@/components/BandProfile/Proposals/utils/prop
 import { entityLinks } from "@/features/message/utils/messageTemplates";
 import { handleCurrencyFormatting } from "@/utils";
 import { MonthFilter } from "./MonthFilter";
+import { EventDetails } from "./EventDetails";
+import { ShowStatusBadge, clientOf, dayParts } from "./ShowParts";
 import { MonthSummaryCards } from "./MonthSummaryCards";
 import {
 	defaultMonth,
@@ -40,37 +40,9 @@ import {
 	monthOptions,
 	type MonthKey,
 } from "./monthGroups";
-import {
-	SHOW_STATUSES,
-	isRealized,
-	monthSummary,
-	showDateOf,
-} from "./showEvents";
+import { SHOW_STATUSES, monthSummary, showDateOf } from "./showEvents";
 
 const columnHelper = createColumnHelper<ProposalResponse>();
-
-/** The other party: a registered contractor, or the name typed in a standalone proposal */
-const clientOf = (show: ProposalResponse) =>
-	show.contratante?.nome || show.nomeContratante || "Contratante";
-
-/** "sáb" and "20/12"; the day comes from the text so UTC-3 can't move it */
-const dayParts = (show: ProposalResponse) => {
-	if (!show.dataInicio) return null;
-	const day = parseISO(show.dataInicio.slice(0, 10));
-	return {
-		weekday: format(day, "EEE", { locale: ptBR }).replace(".", ""),
-		date: format(day, "dd/MM"),
-	};
-};
-
-const RealizedBadge = () => (
-	<div className="flex">
-		<div className="flex items-center gap-2 rounded-md border border-gray-300 bg-gray-100 px-1 py-0.5 text-[12px] font-bold text-gray-700">
-			<CheckCircle2 size={14} />
-			Realizado
-		</div>
-	</div>
-);
 
 /**
  * Meus shows › Eventos: the hired shows of one month, for the month's closing
@@ -80,6 +52,16 @@ const RealizedBadge = () => (
 export const EventsTab = () => {
 	const { activeProduct } = useMusicalProductStore();
 	const { confirmPaidSign, isLoadingPaidSign } = useProposalActions();
+
+	// The event open (?evento=): a page of its own, so "back" returns here
+	const { evento } = useSearch({ from: "/band/me" });
+	const navigate = useNavigate({ from: "/band/me" });
+	const openEvent = useCallback(
+		(id: number | undefined) => {
+			void navigate({ search: (previous) => ({ ...previous, evento: id }) });
+		},
+		[navigate]
+	);
 
 	// undefined = not picked yet (the default month), null = every month
 	const [monthChoice, setMonthChoice] = useState<MonthKey | null | undefined>(
@@ -151,12 +133,17 @@ export const EventsTab = () => {
 								</span>
 							</div>
 							<div className="flex min-w-0 flex-col">
-								<span
-									className="truncate font-medium text-gray-900"
+								{/* The name opens the event, like "Abrir Evento" */}
+								<button
+									type="button"
+									className="truncate text-left font-medium text-gray-900 hover:text-primary-600 hover:underline"
 									title={clientOf(show)}
+									onClick={() => {
+										openEvent(show.id);
+									}}
 								>
 									{clientOf(show)}
-								</span>
+								</button>
 								<span className="truncate text-gray-500" title={details}>
 									{details || "-"}
 								</span>
@@ -168,12 +155,7 @@ export const EventsTab = () => {
 			columnHelper.display({
 				id: "status",
 				header: "Status",
-				cell: ({ row }) =>
-					isRealized(row.original) ? (
-						<RealizedBadge />
-					) : (
-						<ProposalStatusCard name={row.original.status.nome} />
-					),
+				cell: ({ row }) => <ShowStatusBadge show={row.original} />,
 			}),
 			columnHelper.accessor("valor", {
 				header: "Valor",
@@ -193,6 +175,14 @@ export const EventsTab = () => {
 								</Button>
 							}
 						>
+							<MoreOptionsDropdownItem
+								onClick={() => {
+									openEvent(show.id);
+								}}
+							>
+								<FolderOpen color="gray" size={16} />
+								<p>Abrir Evento</p>
+							</MoreOptionsDropdownItem>
 							<MoreOptionsDropdownItem
 								onClick={() => {
 									setViewing({ id: show.id, view: "details" });
@@ -232,8 +222,19 @@ export const EventsTab = () => {
 				},
 			}),
 		],
-		[]
+		[openEvent]
 	);
+
+	if (evento) {
+		return (
+			<EventDetails
+				proposalId={evento}
+				onBack={() => {
+					openEvent(undefined);
+				}}
+			/>
+		);
+	}
 
 	return (
 		<div className="flex h-full w-full flex-col gap-4">

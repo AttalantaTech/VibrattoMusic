@@ -23,9 +23,12 @@ import { BandRegistrationProvider } from "@/contexts/BandRegistrationContext";
 
 export const BandProfile = () => {
 	// Use URL-synced tab state
+	// Any menu click (even Eventos itself) closes the open event
 	const [activeMainTab, setActiveMainTab] = useTabWithUrl(
 		"/band/me",
-		"messages"
+		"messages",
+		"tab",
+		["evento"]
 	);
 
 	const [openOnboardingsPending, setOpenOnboardingsPending] =

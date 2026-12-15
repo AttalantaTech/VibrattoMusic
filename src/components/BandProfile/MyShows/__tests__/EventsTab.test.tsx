@@ -7,7 +7,7 @@ import {
 	it,
 	vi,
 } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { ProposalResponse } from "@/api/types";
 import { EventsTab } from "../EventsTab";
 import { show } from "./showFactory";
@@ -15,6 +15,21 @@ import { show } from "./showFactory";
 const proposals = vi.hoisted(() => ({
 	data: [] as Array<unknown>,
 	filters: null as unknown,
+}));
+
+const router = vi.hoisted(() => ({
+	search: {} as { evento?: number },
+	navigate: vi.fn(),
+}));
+vi.mock("@tanstack/react-router", () => ({
+	useSearch: () => router.search,
+	useNavigate: () => router.navigate,
+}));
+// The event page is tested apart
+vi.mock("../EventDetails", () => ({
+	EventDetails: ({ proposalId }: { proposalId: number }) => (
+		<p>Evento {proposalId}</p>
+	),
 }));
 
 vi.mock("@/hooks/useProposals", () => ({
@@ -78,6 +93,8 @@ describe("EventsTab", () => {
 	});
 	beforeEach(() => {
 		proposals.data = decemberAndJanuary;
+		router.search = {};
+		router.navigate.mockClear();
 	});
 
 	it("asks only for the proposals from the acceptance on", () => {
@@ -94,6 +111,9 @@ describe("EventsTab", () => {
 		expect(screen.getByText("Dezembro de 2026 (2)")).toBeInTheDocument();
 		// Phone cards and desktop rows both render in jsdom
 		expect(screen.getAllByText("Ana Souza").length).toBeGreaterThan(0);
+		// Short weekday over the day, in the date block
+		expect(screen.getAllByText("sáb").length).toBeGreaterThan(0);
+		expect(screen.getAllByText("05/12").length).toBeGreaterThan(0);
 		expect(screen.getAllByText("Bruno Lima").length).toBeGreaterThan(0);
 		expect(screen.queryByText("Carla Dias")).not.toBeInTheDocument();
 
@@ -117,5 +137,22 @@ describe("EventsTab", () => {
 		proposals.data = [];
 		render(<EventsTab />);
 		expect(screen.getByText("Nenhum show contratado")).toBeInTheDocument();
+	});
+
+	it("opens the event from the client's name, keeping the other params", () => {
+		render(<EventsTab />);
+		fireEvent.click(screen.getAllByRole("button", { name: "Ana Souza" })[0]!);
+
+		const { search } = router.navigate.mock.calls[0]![0] as {
+			search: (previous: object) => object;
+		};
+		expect(search({ tab: "events" })).toEqual({ tab: "events", evento: 1 });
+	});
+
+	it("shows the open event instead of the list", () => {
+		router.search = { evento: 2 };
+		render(<EventsTab />);
+		expect(screen.getByText("Evento 2")).toBeInTheDocument();
+		expect(screen.queryByText("Shows no mês")).not.toBeInTheDocument();
 	});
 });
