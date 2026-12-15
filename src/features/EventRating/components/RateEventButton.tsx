@@ -3,7 +3,8 @@ import { Star } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
 import type { ProposalResponse } from "@/api/types";
 import { Button } from "@/components/ui/Button/Button";
-import { canRateEvent, getDemoRating } from "../utils/ratingDemo";
+import { canRateEvent } from "../utils/ratingDemo";
+import { useRatingsGiven, useRatingsReceived } from "@/hooks/useEventRatings";
 import { RatingDialog } from "./RatingDialog";
 
 interface RateEventButtonProps {
@@ -31,10 +32,17 @@ export const RateEventButton = ({
 }: RateEventButtonProps) => {
 	const navigate = useNavigate();
 	const [showRating, setShowRating] = useState(false);
+	const canRate = canRateEvent(proposal);
+	// Who hired reads the ratings they gave; the band, the ones its profile got
+	const { data: given } = useRatingsGiven(canRate && isContractor);
+	const { data: received } = useRatingsReceived(
+		canRate && !isContractor ? proposal.produtoMusical.id : null
+	);
 
-	if (!canRateEvent(proposal)) return null;
+	if (!canRate) return null;
 
-	const givenRating = getDemoRating(proposal.identificadorUnico);
+	const givenRating =
+		(isContractor ? given : received)?.[proposal.identificadorUnico] ?? null;
 
 	if (!isContractor) {
 		if (!givenRating) return null;

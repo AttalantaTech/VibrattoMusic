@@ -12,11 +12,8 @@ import { DemoBanner } from "./components/DemoBanner";
 import { RatingSummary } from "./components/RatingSummary";
 import { StarRating } from "./components/StarRating";
 import { eventLabel, raterName } from "./utils/eventLabel";
-import {
-	canRateEvent,
-	getDemoRating,
-	summarizeRatings,
-} from "./utils/ratingDemo";
+import { canRateEvent, summarizeRatings } from "./utils/ratingDemo";
+import { useRatingsReceived } from "@/hooks/useEventRatings";
 
 // "4,3"
 const decimal = (value: number) =>
@@ -35,14 +32,27 @@ export const BandRatingsTab = () => {
 	const { activeProduct } = useMusicalProductStore();
 	const {
 		data: concluded,
-		isLoading,
-		error,
-		refetch,
+		isLoading: proposalsLoading,
+		error: proposalsError,
+		refetch: refetchProposals,
 	} = useFilteredProposals({
 		status: ["ContratacaoConcluida"],
 		IdProdutoMusical: activeProduct?.id,
 		enabled: !!activeProduct,
 	});
+	const {
+		data: received,
+		isLoading: ratingsLoading,
+		error: ratingsError,
+		refetch: refetchRatings,
+	} = useRatingsReceived(activeProduct?.id);
+
+	const isLoading = proposalsLoading || ratingsLoading;
+	const error = proposalsError ?? ratingsError;
+	const refetch = () => {
+		void refetchProposals();
+		void refetchRatings();
+	};
 
 	// Most recent rating first
 	const rated = useMemo(
@@ -50,11 +60,11 @@ export const BandRatingsTab = () => {
 			(concluded?.data ?? [])
 				.filter((proposal) => canRateEvent(proposal))
 				.flatMap((proposal) => {
-					const rating = getDemoRating(proposal.identificadorUnico);
+					const rating = received?.[proposal.identificadorUnico];
 					return rating ? [{ proposal, rating }] : [];
 				})
 				.sort((a, b) => b.rating.data.localeCompare(a.rating.data)),
-		[concluded?.data]
+		[concluded?.data, received]
 	);
 
 	const overview = useMemo(
@@ -78,9 +88,7 @@ export const BandRatingsTab = () => {
 			{error && !isLoading && (
 				<ErrorState
 					message="Erro ao carregar as avaliações"
-					onRetry={() => {
-						void refetch();
-					}}
+					onRetry={refetch}
 				/>
 			)}
 

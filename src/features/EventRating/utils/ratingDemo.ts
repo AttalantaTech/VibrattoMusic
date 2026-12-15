@@ -1,6 +1,8 @@
 /**
- * DEMONSTRATION ONLY: there's no rating route in the API yet, so the rating
- * stays in this browser. When the back-end has the route, this file goes away
+ * The event rating's rules (criteria, when it opens, the band's overview) and,
+ * while the API has no rating route, the demonstration storage in this
+ * browser. Only ratingService reads and writes that storage; it goes away
+ * when the routes exist
  */
 // Agreed with Felipe on 10/12/2026. "Qualidade da apresentação" left because
 // the overall score already covers it; "Comunicação antes do evento" goes in
@@ -35,7 +37,8 @@ export interface EventRating {
 
 const STORAGE_KEY = "vibratto-event-rating-demo";
 
-const readAll = (): Record<string, EventRating> => {
+// Demonstration storage: ratings by the proposal's identificadorUnico
+export const readDemoRatings = (): Record<string, EventRating> => {
 	try {
 		return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}") as Record<
 			string,
@@ -46,14 +49,11 @@ const readAll = (): Record<string, EventRating> => {
 	}
 };
 
-export const getDemoRating = (proposalKey: string): EventRating | null =>
-	readAll()[proposalKey] ?? null;
-
 export const saveDemoRating = (proposalKey: string, rating: EventRating) => {
 	try {
 		localStorage.setItem(
 			STORAGE_KEY,
-			JSON.stringify({ ...readAll(), [proposalKey]: rating })
+			JSON.stringify({ ...readDemoRatings(), [proposalKey]: rating })
 		);
 	} catch {
 		// Demonstration only: without storage the thank-you screen still shows
@@ -62,7 +62,7 @@ export const saveDemoRating = (proposalKey: string, rating: EventRating) => {
 
 export const clearDemoRating = (proposalKey: string) => {
 	try {
-		const all = readAll();
+		const all = readDemoRatings();
 		delete all[proposalKey];
 		localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
 	} catch {

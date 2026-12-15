@@ -18,6 +18,12 @@ import { LazyImage } from "@/components/ui/LazyImage/LazyImage";
 import { useProposalById } from "@/hooks/useProposals";
 import { useMusicalProduct } from "@/hooks/useMusicalProducts";
 import { useAuthStore } from "@/store/authStore";
+import {
+	useClearDemoRating,
+	useRatingsGiven,
+	useSubmitRating,
+} from "@/hooks/useEventRatings";
+import { showApiError } from "@/utils/showApiError";
 import { cn } from "@/lib/utils/cn";
 import { StarRating } from "./components/StarRating";
 import { RatingSummary } from "./components/RatingSummary";
@@ -29,10 +35,7 @@ import {
 	type CriterionKey,
 	type EventRating,
 	canRateEvent,
-	clearDemoRating,
 	eventHasHappened,
-	getDemoRating,
-	saveDemoRating,
 } from "./utils/ratingDemo";
 
 interface EventRatingPageProps {
@@ -53,9 +56,10 @@ export const EventRatingPage = ({
 	const { data: artistList } = useMusicalProduct(artistId, artistId > 0);
 	const artist = artistList?.[0];
 
-	const [saved, setSaved] = useState<EventRating | null>(() =>
-		getDemoRating(identificadorUnico)
-	);
+	const { data: given, isLoading: ratingsLoading } = useRatingsGiven();
+	const saved = given?.[identificadorUnico] ?? null;
+	const submitRating = useSubmitRating();
+	const clearDemoRating = useClearDemoRating();
 	const [nota, setNota] = useState(0);
 	const [criterios, setCriterios] = useState<
 		Partial<Record<CriterionKey, number>>
@@ -66,8 +70,9 @@ export const EventRatingPage = ({
 
 	const artistName = proposal?.produtoMusical?.nome ?? "o artista";
 
-	const handleSubmit = (event: React.FormEvent) => {
+	const handleSubmit = async (event: React.FormEvent) => {
 		event.preventDefault();
+		if (!proposal || submitRating.isPending) return;
 		if (!nota) {
 			setShowError(true);
 			return;
@@ -79,14 +84,16 @@ export const EventRatingPage = ({
 			recomenda,
 			data: new Date().toISOString(),
 		};
-		saveDemoRating(identificadorUnico, rating);
-		setSaved(rating);
-		window.scrollTo({ top: 0, behavior: "smooth" });
+		try {
+			await submitRating.mutateAsync({ proposal, rating });
+			window.scrollTo({ top: 0, behavior: "smooth" });
+		} catch (submitError) {
+			showApiError(submitError, "Não foi possível enviar a avaliação.");
+		}
 	};
 
 	const resetDemo = () => {
-		clearDemoRating(identificadorUnico);
-		setSaved(null);
+		clearDemoRating.mutate(identificadorUnico);
 		setNota(0);
 		setCriterios({});
 		setComentario("");
@@ -94,7 +101,7 @@ export const EventRatingPage = ({
 		setShowError(false);
 	};
 
-	if (isLoading) {
+	if (isLoading || ratingsLoading) {
 		return (
 			<MainLayout>
 				<div className="flex min-h-[60vh] items-center justify-center">
@@ -238,7 +245,7 @@ export const EventRatingPage = ({
 							</div>
 						) : (
 							<form
-								onSubmit={handleSubmit}
+								onSubmit={(event) => void handleSubmit(event)}
 								className="flex flex-col gap-6 rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6"
 								noValidate
 							>
@@ -357,8 +364,12 @@ export const EventRatingPage = ({
 									</p>
 									<Button
 										type="submit"
+										disabled={submitRating.isPending}
 										className="w-full sm:w-auto sm:self-end"
 									>
+										{submitRating.isPending && (
+											<Loader2 className="mr-2 h-4 w-4 animate-spin" />
+										)}
 										Enviar avaliação
 									</Button>
 								</div>

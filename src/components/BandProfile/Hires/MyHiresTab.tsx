@@ -13,10 +13,8 @@ import { ProposalStatusCard } from "@/components/BandProfile/Proposals/component
 import { useProposalFromLink } from "@/components/BandProfile/Proposals/hooks/useProposalFromLink";
 import { ProposalStatusFilter } from "@/components/BandProfile/Proposals/components/ProposalStatusFilter";
 import { proposalTitle } from "@/components/BandProfile/Proposals/utils/proposalTitle";
-import {
-	canRateEvent,
-	getDemoRating,
-} from "@/features/EventRating/utils/ratingDemo";
+import { canRateEvent } from "@/features/EventRating/utils/ratingDemo";
+import { useRatingsGiven } from "@/hooks/useEventRatings";
 
 export const MyHiresTab = () => {
 	const [statusFilter, setStatusFilter] = useState<string>("Todos os status");
@@ -29,6 +27,7 @@ export const MyHiresTab = () => {
 
 	const currentUser = useAuthStore((state) => state.user);
 	const navigate = useNavigate();
+	const { data: ratingsGiven } = useRatingsGiven();
 	const { activeProduct } = useMusicalProductStore();
 
 	const { data: filteredProposals, isLoading: proposalIsLoading } =
@@ -109,7 +108,7 @@ export const MyHiresTab = () => {
 						// "Avaliação do evento" in the menu too (also in the dialogs)
 						rating: canRateEvent(event)
 							? {
-									given: getDemoRating(event.identificadorUnico)?.nota ?? null,
+									given: ratingsGiven?.[event.identificadorUnico]?.nota ?? null,
 									onOpen: () => {
 										void navigate({
 											to: "/avaliar/$id",
@@ -126,6 +125,7 @@ export const MyHiresTab = () => {
 				handleSeeContract,
 				currentUser?.id,
 				navigate,
+				ratingsGiven,
 			]
 		) || [];
 

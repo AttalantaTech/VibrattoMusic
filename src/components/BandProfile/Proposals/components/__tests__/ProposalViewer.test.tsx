@@ -1,5 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { ReactElement } from "react";
+import {
+	fireEvent,
+	render as rtlRender,
+	screen,
+	waitFor,
+} from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 const navigate = vi.fn();
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => navigate }));
@@ -66,6 +73,18 @@ vi.mock("@/hooks/useContracts", () => ({
 }));
 
 import { ProposalViewer } from "../ProposalViewer";
+
+// The rating buttons read through React Query
+const render = (ui: ReactElement) =>
+	rtlRender(
+		<QueryClientProvider
+			client={
+				new QueryClient({ defaultOptions: { queries: { retry: false } } })
+			}
+		>
+			{ui}
+		</QueryClientProvider>
+	);
 
 const asContractor = () => {
 	user = { id: 7 };
@@ -243,7 +262,7 @@ describe("ProposalViewer", () => {
 		}
 	);
 
-	it("an event already rated shows its score instead", () => {
+	it("an event already rated shows its score instead", async () => {
 		status = "ContratacaoConcluida";
 		asContractor();
 		localStorage.setItem(
@@ -254,8 +273,8 @@ describe("ProposalViewer", () => {
 			<ProposalViewer proposalId={18} isSeller={false} onClose={vi.fn()} />
 		);
 
+		expect(await screen.findByText(/Avaliado · 4\/5/)).toBeTruthy();
 		expect(screen.queryByText("Avaliação do evento")).toBeNull();
-		expect(screen.getByText(/Avaliado · 4\/5/)).toBeTruthy();
 	});
 
 	it("the band sees the rating it got, over the dialog", async () => {
@@ -275,7 +294,7 @@ describe("ProposalViewer", () => {
 		);
 		render(<ProposalViewer proposalId={22} isSeller onClose={vi.fn()} />);
 
-		fireEvent.click(screen.getByText(/Ver avaliação · 4\/5/));
+		fireEvent.click(await screen.findByText(/Ver avaliação · 4\/5/));
 
 		expect(await screen.findByText("Muito bom")).toBeTruthy();
 		expect(screen.getByLabelText("Figurino: 5 de 5")).toBeTruthy();

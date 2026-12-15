@@ -72,9 +72,9 @@ import { awaitsDownPayment } from "@/components/BandProfile/Proposals/utils/prop
 import { RatingDialog } from "@/features/EventRating/components/RatingDialog";
 import {
 	canRateEvent,
-	getDemoRating,
 	type EventRating,
 } from "@/features/EventRating/utils/ratingDemo";
+import { useRatingsReceived } from "@/hooks/useEventRatings";
 
 export const SalesTab = () => {
 	const { activeProduct } = useMusicalProductStore();
@@ -195,18 +195,22 @@ export const SalesTab = () => {
 
 	// The band only sees a rating once the contractor sent it (demonstration:
 	// rated in this browser)
-	const ratingOf = useCallback((event: ProposalResponse) => {
-		const rating = canRateEvent(event)
-			? getDemoRating(event.identificadorUnico)
-			: null;
-		if (!rating) return undefined;
-		return {
-			given: rating.nota,
-			onOpen: () => {
-				setShownRating({ proposal: event, rating });
-			},
-		};
-	}, []);
+	const { data: ratingsReceived } = useRatingsReceived(activeProduct?.id);
+	const ratingOf = useCallback(
+		(event: ProposalResponse) => {
+			const rating = canRateEvent(event)
+				? (ratingsReceived?.[event.identificadorUnico] ?? null)
+				: null;
+			if (!rating) return undefined;
+			return {
+				given: rating.nota,
+				onOpen: () => {
+					setShownRating({ proposal: event, rating });
+				},
+			};
+		},
+		[ratingsReceived]
+	);
 
 	const tableData: EventsTableSaleData =
 		useMemo(

@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import type { ReactElement } from "react";
+import { render as rtlRender, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 const proposal = (identificadorUnico: string, nome: string) => ({
 	identificadorUnico,
@@ -27,6 +29,18 @@ vi.mock("@/store/musicalProduct/useMusicalProductStore", () => ({
 
 import { BandRatingsTab } from "../BandRatingsTab";
 
+// The ratings are read through React Query
+const render = (ui: ReactElement) =>
+	rtlRender(
+		<QueryClientProvider
+			client={
+				new QueryClient({ defaultOptions: { queries: { retry: false } } })
+			}
+		>
+			{ui}
+		</QueryClientProvider>
+	);
+
 const rate = (ratings: Record<string, object>) => {
 	localStorage.setItem("vibratto-event-rating-demo", JSON.stringify(ratings));
 };
@@ -38,7 +52,7 @@ describe("BandRatingsTab", () => {
 		proposals = [proposal("a", "Maria"), proposal("b", "João")];
 	});
 
-	it("overview on top and every rating with what was answered", () => {
+	it("overview on top and every rating with what was answered", async () => {
 		rate({
 			a: {
 				nota: 5,
@@ -57,7 +71,7 @@ describe("BandRatingsTab", () => {
 		});
 		render(<BandRatingsTab />);
 
-		expect(screen.getByText("4,5")).toBeTruthy();
+		expect(await screen.findByText("4,5")).toBeTruthy();
 		// Pontualidade: (5 + 2) / 2
 		expect(screen.getByText("3,5")).toBeTruthy();
 		expect(screen.getByText("2 avaliações")).toBeTruthy();
@@ -71,9 +85,9 @@ describe("BandRatingsTab", () => {
 		expect(screen.getByText("Maria")).toBeTruthy();
 	});
 
-	it("without ratings explains where they come from", () => {
+	it("without ratings explains where they come from", async () => {
 		render(<BandRatingsTab />);
 
-		expect(screen.getByText("Nenhuma avaliação ainda")).toBeTruthy();
+		expect(await screen.findByText("Nenhuma avaliação ainda")).toBeTruthy();
 	});
 });
