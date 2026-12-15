@@ -163,3 +163,29 @@ export const summarizeRatings = (
 		},
 	};
 };
+
+/**
+ * The finished events still waiting for the contractor's rating, latest event
+ * first: the reminder in the notification bell and on "Contratações"
+ */
+export const eventsToRate = <
+	T extends {
+		identificadorUnico: string;
+		status: { nome: string };
+		dataFim?: string | null;
+		dataInicio?: string | null;
+	},
+>(
+	hires: ReadonlyArray<T>,
+	given: Record<string, EventRating> | undefined,
+	today = new Date()
+): Array<T> =>
+	hires
+		.filter(
+			(hire) => canRateEvent(hire, today) && !given?.[hire.identificadorUnico]
+		)
+		.sort((a, b) =>
+			(b.dataFim || b.dataInicio || "").localeCompare(
+				a.dataFim || a.dataInicio || ""
+			)
+		);

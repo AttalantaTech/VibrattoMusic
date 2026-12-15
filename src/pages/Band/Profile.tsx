@@ -20,6 +20,7 @@ import { useMusicalProductStore } from "@/store/musicalProduct/useMusicalProduct
 import { ChecklistTab } from "@/components/BandProfile/Checklist/ChecklistTab";
 import { BandRegistrationProvider } from "@/contexts/BandRegistrationContext";
 import { BandRatingsTab } from "@/features/EventRating/BandRatingsTab";
+import { useEventsToRate } from "@/hooks/useEventsToRate";
 
 export const BandProfile = () => {
 	// Use URL-synced tab state
@@ -34,6 +35,10 @@ export const BandProfile = () => {
 	const { activeProduct } = useMusicalProductStore();
 
 	const { data: onboardingData } = useOnboardingData();
+
+	// Finished hirings waiting for a rating: counted on "Contratações"
+	const toRate = useEventsToRate();
+	const hiresBadge = toRate.length > 0 ? toRate.length : undefined;
 
 	// Get the active product ID for child components
 	const activeProductId = activeProduct?.id ? activeProduct.id : undefined;
@@ -54,14 +59,14 @@ export const BandProfile = () => {
 						{ label: "Modelos de Contratos", value: "contracts" },
 					],
 				},
-				{ label: "Contratações", value: "hires" },
+				{ label: "Contratações", value: "hires", badgeCount: hiresBadge },
 				{ label: "Checklist", value: "checklist" },
 				{ label: "Ajustes", value: "settings" },
 			]
 		: [
 				// Contractor
 				{ label: "Mensagens", value: "messages" },
-				{ label: "Contratações", value: "hires" },
+				{ label: "Contratações", value: "hires", badgeCount: hiresBadge },
 				{ label: "Favoritos", value: "favorites" },
 				{ label: "Ajustes", value: "settings" },
 			]; // Function to render content based on active tab

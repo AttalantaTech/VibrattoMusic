@@ -3,6 +3,7 @@ import {
 	CRITERIA,
 	canRateEvent,
 	eventHasHappened,
+	eventsToRate,
 	summarizeRatings,
 	type EventRating,
 } from "../ratingDemo";
@@ -113,5 +114,57 @@ describe("event rating: the band's overview", () => {
 
 	it("without ratings everything is zero", () => {
 		expect(summarizeRatings([])).toMatchObject({ total: 0, average: 0 });
+	});
+});
+
+describe("event rating: reminders", () => {
+	const today = new Date(2026, 11, 15); // 15/12/2026
+	const hire = (
+		identificadorUnico: string,
+		nome: string,
+		dataInicio: string
+	) => ({
+		identificadorUnico,
+		status: { nome },
+		dataInicio,
+		dataFim: null,
+	});
+	const rated: Record<string, EventRating> = {
+		done: {
+			nota: 5,
+			criterios: {},
+			comentario: "",
+			recomenda: null,
+			data: "2026-12-10",
+		},
+	};
+
+	it("only finished hirings not rated yet, latest event first", () => {
+		const pending = eventsToRate(
+			[
+				hire("old", "ContratacaoConcluida", "2026-11-01"),
+				hire("done", "ContratacaoConcluida", "2026-11-20"),
+				hire("recent", "ContratacaoConcluida", "2026-11-28"),
+				hire("future", "ContratacaoConcluida", "2026-12-20"),
+				hire("open", "AguardandoPagamento", "2026-11-10"),
+			],
+			rated,
+			today
+		);
+
+		expect(pending.map((item) => item.identificadorUnico)).toEqual([
+			"recent",
+			"old",
+		]);
+	});
+
+	it("before the ratings are read nothing is lost", () => {
+		expect(
+			eventsToRate(
+				[hire("a", "ContratacaoConcluida", "2026-11-01")],
+				undefined,
+				today
+			)
+		).toHaveLength(1);
 	});
 });
