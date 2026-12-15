@@ -52,6 +52,13 @@ export interface EventChecklistState {
 	audience?: string;
 	/** "Informações importantes" of this event (figurino, som, técnico) */
 	notes?: string;
+	/**
+	 * The top cards typed by hand, for what the proposal doesn't say (a
+	 * standalone checklist or an agenda event has no transport nor type)
+	 */
+	transport?: string;
+	eventType?: string;
+	duration?: string;
 }
 
 /**

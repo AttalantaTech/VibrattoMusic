@@ -7,7 +7,8 @@ import {
 	type ChecklistItem,
 	type ScheduleRow,
 } from "../types";
-import { hexToRgb, tint, transportLabel } from "./schedule";
+import { hexToRgb, tint } from "./schedule";
+import type { EventFact } from "./eventFacts";
 
 /**
  * The band's logo as data for the PDF. It is a nice-to-have: if it can't be
@@ -57,16 +58,16 @@ export const emojiImage = (symbol: string): string | null => {
 };
 
 /**
- * "equipe": the run sheet for the band and staff (schedule, logistics,
- * notes), like the ones bands send today; "contratante": what the client
- * must have ready; "completo": the whole checklist
+ * The two PDFs (Felipe, 10/12): "equipe" is the run sheet for the band and
+ * staff (cards, forecast, schedule, notes), like the ones bands send today;
+ * "completo" is all of that plus every group of the checklist, the
+ * client's included. The client-only PDF was dropped
  */
-export type PdfScope = "equipe" | "contratante" | "completo";
+export type PdfScope = "equipe" | "completo";
 
 const TITLES: Record<PdfScope, string> = {
-	equipe: "CRONOGRAMA - CHECKLIST",
-	contratante: "Checklist para o evento",
-	completo: "Checklist do evento",
+	equipe: "CRONOGRAMA DA EQUIPE",
+	completo: "CHECKLIST COMPLETO",
 };
 
 const TEXT: [number, number, number] = [31, 41, 55];
@@ -85,22 +86,19 @@ const slug = (text: string): string =>
 /** checklist-2026-11-22-casamento-ana.pdf / cronograma-2026-11-22-... */
 export const checklistFileName = (
 	event: ChecklistEvent,
-	scope: PdfScope = "contratante"
+	scope: PdfScope = "completo"
 ): string =>
 	`${scope === "equipe" ? "cronograma" : "checklist"}-${event.date}-${slug(event.title) || "evento"}.pdf`;
 
-/** The items that go to the PDF, by group, in the screen's order */
+/**
+ * The items that go to the PDF, by group, in the screen's order: none in
+ * the team's run sheet, every group in the complete one
+ */
 export const pdfSections = (
 	items: Array<ChecklistItem>,
 	scope: PdfScope
 ): Array<{ title: string; items: Array<ChecklistItem> }> => {
-	if (scope === "contratante")
-		return [
-			{
-				title: "Itens para o contratante",
-				items: items.filter((item) => item.group === "contratante"),
-			},
-		];
+	if (scope === "equipe") return [];
 
 	return GROUPS.map((group) => ({
 		title: group.label,
@@ -120,9 +118,8 @@ export const buildChecklistPdf = async ({
 	branding,
 	logo = null,
 	schedule = [],
-	audience = "",
+	facts = [],
 	notes = "",
-	includeItems = false,
 	weather = null,
 }: {
 	event: ChecklistEvent;
@@ -133,11 +130,13 @@ export const buildChecklistPdf = async ({
 	/** The band's logo (URL or data); null: no logo */
 	logo?: string | null;
 	schedule?: Array<ScheduleRow>;
-	audience?: string;
+	/** The four cards: transport, audience, event type, duration */
+	facts?: Array<EventFact>;
 	notes?: string;
-	/** "equipe": the checklist items after the schedule */
-	includeItems?: boolean;
-	/** "equipe": the day's forecast, as text, with the symbol of the screen */
+	/**
+	 * The day's forecast, as text, with the symbol of the screen; or when it
+	 * opens ("Disponível a partir de 05/12"). null: no line
+	 */
 	weather?: { text: string; symbol?: string } | null;
 }): Promise<Blob> => {
 	const { jsPDF } = await import("jspdf");
@@ -189,7 +188,7 @@ export const buildChecklistPdf = async ({
 		}
 	}
 	pdf.setFont("helvetica", "bold");
-	pdf.setFontSize(scope === "equipe" ? 14 : 13);
+	pdf.setFontSize(14);
 	color(brand);
 	pdf.text(TITLES[scope], pageWidth - margin, 14, { align: "right" });
 	if (professional) {
@@ -242,31 +241,31 @@ export const buildChecklistPdf = async ({
 		y += lines.length * 5 + 1;
 	}
 
-	if (scope === "equipe") {
-		// Three cards, as in the examples: transport, audience, event type
+	// Both PDFs: the cards, the forecast, the schedule and the notes
+	{
+		// Four cards, as in the examples plus the duration
 		y += 3;
-		const gap = 4;
-		const cardWidth = (contentWidth - gap * 2) / 3;
-		const cards: Array<[string, string]> = [
-			["TRANSPORTE", transportLabel(event) ?? "—"],
-			["PÚBLICO", audience.trim() || "—"],
-			["TIPO DO EVENTO", event.eventType ?? "—"],
-		];
+		const gap = 3;
+		const cardWidth = (contentWidth - gap * 3) / 4;
+		const cards: Array<[string, string]> = facts.map((fact) => [
+			fact.label.toUpperCase(),
+			fact.value || "—",
+		]);
 		cards.forEach(([label, value], index) => {
 			const x = margin + index * (cardWidth + gap);
 			pdf.setFillColor(light[0], light[1], light[2]);
 			pdf.roundedRect(x, y, cardWidth, 17, 2, 2, "F");
 			pdf.setFont("helvetica", "bold");
-			pdf.setFontSize(8.5);
+			pdf.setFontSize(8);
 			color(brand);
 			pdf.text(label, x + cardWidth / 2, y + 6, { align: "center" });
 			pdf.setFont("helvetica", "normal");
-			pdf.setFontSize(10.5);
+			pdf.setFontSize(10);
 			color(TEXT);
 			const text = pdf.splitTextToSize(value, cardWidth - 4) as Array<string>;
 			pdf.text(text[0] ?? "", x + cardWidth / 2, y + 12.5, { align: "center" });
 		});
-		y += 21;
+		if (cards.length > 0) y += 21;
 
 		if (weather) {
 			pdf.setDrawColor(brand[0], brand[1], brand[2]);
@@ -335,23 +334,8 @@ export const buildChecklistPdf = async ({
 		}
 	}
 
-	if (scope === "contratante") {
-		y += 3;
-		pdf.setFontSize(10);
-		color(MUTED);
-		const note = pdf.splitTextToSize(
-			"Por favor, confira se estes itens estarão prontos no dia do evento. Qualquer dúvida, fale com a gente.",
-			contentWidth
-		) as Array<string>;
-		pdf.text(note, margin, y);
-		y += note.length * 5;
-	}
-
 	// Checklist items
-	const showItems = scope !== "equipe" || includeItems;
-	const sections = showItems
-		? pdfSections(items, scope === "equipe" ? "completo" : scope)
-		: [];
+	const sections = pdfSections(items, scope);
 	for (const section of sections) {
 		sectionTitle(section.title);
 

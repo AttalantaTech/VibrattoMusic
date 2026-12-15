@@ -46,13 +46,12 @@ describe("checklist PDF", () => {
 		);
 	});
 
-	it("has only the client's items when it goes to the client", () => {
-		const sections = pdfSections(items, "contratante");
-		expect(sections).toHaveLength(1);
-		expect(sections[0]?.items.map((i) => i.id)).toEqual(["c", "d"]);
+	// Only two PDFs since the 10/12 meeting: the client-only one was dropped
+	it("has no checklist items in the team's schedule", () => {
+		expect(pdfSections(items, "equipe")).toEqual([]);
 	});
 
-	it("has every group with items in the complete version", () => {
+	it("has every group with items in the complete version, the client's too", () => {
 		expect(pdfSections(items, "completo").map((s) => s.title)).toEqual([
 			"Negócio",
 			"Logística",
@@ -112,9 +111,29 @@ describe("team schedule PDF", () => {
 				{ id: "a", time: "17:15", label: "Passagem de som" },
 				{ id: "b", time: "18:00", label: "SHOW-TIME" },
 			],
-			audience: "200",
+			facts: [
+				{
+					key: "transport",
+					label: "Transporte",
+					value: "Própria",
+					fromProposal: true,
+				},
+				{
+					key: "audience",
+					label: "Público",
+					value: "200",
+					fromProposal: false,
+				},
+				{
+					key: "eventType",
+					label: "Tipo do evento",
+					value: "Casamento",
+					fromProposal: true,
+				},
+				{ key: "duration", label: "Duração", value: "", fromProposal: false },
+			],
 			notes: "Figurino: preto\nTécnico: Lekinho",
-			includeItems: true,
+			weather: { text: "Disponível a partir de 07/11" },
 		});
 		expect(pdf.type).toBe("application/pdf");
 	});

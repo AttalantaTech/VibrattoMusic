@@ -1,12 +1,14 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
 	Check,
 	Copy,
 	Download,
+	Eye,
 	Loader2,
 	MessageCircle,
 	Share2,
 } from "lucide-react";
+import { PdfViewer } from "@/components/PdfViewer/PdfViewer";
 import {
 	Dialog,
 	DialogContent,
@@ -21,6 +23,7 @@ import type {
 	ChecklistItem,
 	ScheduleRow,
 } from "../types";
+import type { EventFact } from "../utils/eventFacts";
 import { clientShareText } from "../utils/shareText";
 import {
 	buildChecklistPdf,
@@ -39,30 +42,27 @@ interface ShareChecklistDialogProps {
 	/** The band's logo; null: the PDF goes without one */
 	logo: string | null;
 	schedule: Array<ScheduleRow>;
-	audience: string;
+	/** The four cards on top: transport, audience, event type, duration */
+	facts: Array<EventFact>;
 	notes: string;
-	/** The day's forecast as text, when there is one */
+	/** The forecast line (forecastForPdf); null: none */
 	weather: { text: string; symbol?: string } | null;
 	onClose: () => void;
 	/** Opens "Personalizar PDF" */
 	onCustomize: () => void;
 }
 
+// Only these two (Felipe, 10/12)
 const SCOPES: Array<{ value: PdfScope; label: string; hint: string }> = [
 	{
 		value: "equipe",
 		label: "Cronograma da equipe",
-		hint: "Horários, transporte, público e informações importantes, para a banda e a produção.",
-	},
-	{
-		value: "contratante",
-		label: "Itens do contratante",
-		hint: 'Só o grupo "Com o contratante": o que ele precisa deixar pronto.',
+		hint: "Transporte, público, tipo, duração, previsão do tempo, horários e informações importantes, para a banda e a produção.",
 	},
 	{
 		value: "completo",
 		label: "Checklist completo",
-		hint: "Todos os grupos, com o que já está pronto marcado.",
+		hint: "O cronograma e todos os grupos do checklist, inclusive o do contratante, com o que já está pronto marcado.",
 	},
 ];
 
@@ -87,27 +87,37 @@ export const ShareChecklistDialog = ({
 	branding,
 	logo,
 	schedule,
-	audience,
+	facts,
 	notes,
 	weather,
 	onClose,
 	onCustomize,
 }: ShareChecklistDialogProps) => {
 	const [scope, setScope] = useState<PdfScope>("equipe");
-	const [includeItems, setIncludeItems] = useState(false);
-	const [busy, setBusy] = useState<"download" | "share" | null>(null);
+	const [busy, setBusy] = useState<"preview" | "download" | "share" | null>(
+		null
+	);
+	// The PDF being looked at before sending (Felipe, 10/12: see it first)
+	const [preview, setPreview] = useState<{ blob: Blob; url: string } | null>(
+		null
+	);
+	useEffect(
+		() => () => {
+			if (preview) URL.revokeObjectURL(preview.url);
+		},
+		[preview]
+	);
 	const [notice, setNotice] = useState<string | null>(null);
 	const [isCopied, setIsCopied] = useState(false);
 
 	const hasClientItems = items.some((item) => item.group === "contratante");
-	const canMakePdf = scope !== "contratante" || hasClientItems;
 	const text = clientShareText(event, items, professional);
 	const fileName = checklistFileName(event, scope);
 	const dayMonth = event.date.split("-").reverse().join("/");
 	const pdfMessage =
 		scope === "equipe"
 			? `Cronograma do evento de ${dayMonth}.`
-			: `Olá${event.client ? `, ${event.client}` : ""}! Segue o checklist do evento de ${dayMonth}.`;
+			: `Checklist do evento de ${dayMonth}.`;
 
 	const makePdf = () =>
 		buildChecklistPdf({
@@ -118,17 +128,30 @@ export const ShareChecklistDialog = ({
 			branding,
 			logo,
 			schedule,
-			audience,
+			facts,
 			notes,
-			includeItems,
 			weather,
 		});
 
+	const handlePreview = async () => {
+		setBusy("preview");
+		setNotice(null);
+		try {
+			const blob = await makePdf();
+			setPreview({ blob, url: URL.createObjectURL(blob) });
+		} catch {
+			setNotice("Não foi possível gerar o PDF. Tente novamente.");
+		} finally {
+			setBusy(null);
+		}
+	};
+
+	// The file already seen is the one that goes: no second, different copy
 	const handleDownload = async () => {
 		setBusy("download");
 		setNotice(null);
 		try {
-			downloadFile(await makePdf(), fileName);
+			downloadFile(preview?.blob ?? (await makePdf()), fileName);
 		} catch {
 			setNotice("Não foi possível gerar o PDF. Tente novamente.");
 		} finally {
@@ -140,7 +163,7 @@ export const ShareChecklistDialog = ({
 		setBusy("share");
 		setNotice(null);
 		try {
-			const pdf = await makePdf();
+			const pdf = preview?.blob ?? (await makePdf());
 			const result = await sharePdfFile(pdf, fileName, pdfMessage);
 			if (result === "unsupported") {
 				// WhatsApp links carry text only: the file is attached by hand
@@ -197,6 +220,7 @@ export const ShareChecklistDialog = ({
 									checked={scope === option.value}
 									onChange={() => {
 										setScope(option.value);
+										setPreview(null);
 										setNotice(null);
 									}}
 								/>
@@ -212,26 +236,6 @@ export const ShareChecklistDialog = ({
 						))}
 					</div>
 
-					{scope === "equipe" && (
-						<label className="flex items-center gap-2 text-sm text-gray-700">
-							<input
-								type="checkbox"
-								className="accent-primary-600"
-								checked={includeItems}
-								onChange={(input) => {
-									setIncludeItems(input.target.checked);
-								}}
-							/>
-							Incluir também os itens do checklist
-						</label>
-					)}
-
-					{!canMakePdf && (
-						<p className="rounded-md border border-dashed border-gray-300 p-3 text-center text-sm text-gray-600">
-							Este evento não tem itens no grupo "Com o contratante".
-						</p>
-					)}
-
 					{!logo && (
 						<p className="text-xs text-gray-500">
 							O PDF vai sem logo.{" "}
@@ -246,13 +250,29 @@ export const ShareChecklistDialog = ({
 						</p>
 					)}
 
+					<Button
+						type="button"
+						size="sm"
+						className="flex gap-2"
+						disabled={busy !== null}
+						onClick={() => {
+							void handlePreview();
+						}}
+					>
+						{busy === "preview" ? (
+							<Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+						) : (
+							<Eye className="h-4 w-4" aria-hidden="true" />
+						)}
+						Visualizar PDF
+					</Button>
 					<div className="flex flex-col gap-2 sm:flex-row">
 						<Button
 							type="button"
 							variant="outline"
 							size="sm"
 							className="flex flex-1 gap-2"
-							disabled={!canMakePdf || busy !== null}
+							disabled={busy !== null}
 							onClick={() => {
 								void handleDownload();
 							}}
@@ -266,9 +286,10 @@ export const ShareChecklistDialog = ({
 						</Button>
 						<Button
 							type="button"
+							variant="outline"
 							size="sm"
 							className="flex flex-1 gap-2"
-							disabled={!canMakePdf || busy !== null}
+							disabled={busy !== null}
 							onClick={() => {
 								void handleShare();
 							}}
@@ -345,6 +366,89 @@ export const ShareChecklistDialog = ({
 					</div>
 				</section>
 			</DialogContent>
+
+			{/* The PDF as it will go, with the same two ways out */}
+			<Dialog
+				open={!!preview}
+				onOpenChange={(open) => {
+					if (!open) setPreview(null);
+				}}
+			>
+				<DialogContent
+					className="flex max-h-[95vh] w-full flex-col gap-3 sm:max-w-4xl"
+					// Focus on "Voltar", not inside the PDF: the browser's PDF
+					// viewer keeps the keys, and Esc wouldn't close the window
+					onOpenAutoFocus={(focusEvent) => {
+						focusEvent.preventDefault();
+						const content = focusEvent.currentTarget as HTMLElement | null;
+						content
+							?.querySelector<HTMLButtonElement>("[data-preview-back]")
+							?.focus();
+					}}
+				>
+					<DialogHeader>
+						<DialogTitle>
+							{SCOPES.find((option) => option.value === scope)?.label}
+						</DialogTitle>
+						<DialogDescription>
+							Confira antes de baixar ou enviar.
+						</DialogDescription>
+					</DialogHeader>
+					{preview ? (
+						<PdfViewer
+							src={preview.url}
+							title="Pré-visualização do PDF"
+							className="h-[65dvh] w-full rounded-md border border-gray-200"
+						/>
+					) : null}
+					<div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+						<Button
+							type="button"
+							variant="secondary"
+							size="sm"
+							data-preview-back
+							onClick={() => {
+								setPreview(null);
+							}}
+						>
+							Voltar
+						</Button>
+						<Button
+							type="button"
+							variant="outline"
+							size="sm"
+							className="flex gap-2"
+							disabled={busy !== null}
+							onClick={() => {
+								void handleDownload();
+							}}
+						>
+							<Download className="h-4 w-4" aria-hidden="true" />
+							Baixar PDF
+						</Button>
+						<Button
+							type="button"
+							size="sm"
+							className="flex gap-2"
+							disabled={busy !== null}
+							onClick={() => {
+								void handleShare();
+							}}
+						>
+							<Share2 className="h-4 w-4" aria-hidden="true" />
+							Enviar PDF
+						</Button>
+					</div>
+					{notice && (
+						<p
+							className="rounded-md bg-blue-50 px-3 py-2 text-xs text-blue-800"
+							role="status"
+						>
+							{notice}
+						</p>
+					)}
+				</DialogContent>
+			</Dialog>
 		</Dialog>
 	);
 };

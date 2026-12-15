@@ -1,11 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
-import { format } from "date-fns";
+import { format, parseISO } from "date-fns";
 import type { ChecklistEvent } from "../types";
 import {
 	cityFromPlace,
 	fetchForecast,
 	forecastOpensOn,
+	forecastText,
 	forecastWindow,
+	weatherSymbol,
 	type Forecast,
 } from "../utils/weather";
 
@@ -46,4 +48,24 @@ export const useEventForecast = (
 		isLoading: enabled && query.isLoading,
 		isError: enabled && query.isError,
 	};
+};
+
+/**
+ * The forecast line of the PDFs. It used to vanish without a word when the
+ * event was more than 16 days away: now it says when it opens. No line when
+ * there is nothing useful to print (no city, past event, service down)
+ */
+export const forecastForPdf = (
+	weather: EventForecast
+): { text: string; symbol?: string } | null => {
+	if (weather.forecast)
+		return {
+			text: forecastText(weather.forecast),
+			symbol: weatherSymbol(weather.forecast.code),
+		};
+	if (weather.window === "later" && weather.opensOn && weather.hasCity)
+		return {
+			text: `Disponível a partir de ${format(parseISO(weather.opensOn), "dd/MM")}`,
+		};
+	return null;
 };

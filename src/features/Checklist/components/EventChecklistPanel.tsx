@@ -8,11 +8,11 @@ import {
 	templateOf,
 	useChecklistStore,
 } from "../hooks/useChecklistStore";
-import { useEventForecast } from "../hooks/useEventForecast";
+import { forecastForPdf, useEventForecast } from "../hooks/useEventForecast";
 import { buildChecklist } from "../utils/buildChecklist";
 import { calculateSchedule } from "../utils/schedule";
-import { forecastText, weatherSymbol } from "../utils/weather";
 import { profileReadiness } from "../utils/profileReadiness";
+import { eventFacts } from "../utils/eventFacts";
 import type { ChecklistEvent, ChecklistItem } from "../types";
 import { EventChecklist } from "./EventChecklist";
 import { EventDetails } from "./EventDetails";
@@ -68,6 +68,7 @@ export const EventChecklistPanel = ({
 	const schedule = state.schedule ?? calculateSchedule(scheduleModel, event);
 	const notes = state.notes ?? branding.defaultNotes;
 	const weather = useEventForecast(event);
+	const facts = eventFacts(event, state);
 
 	const handleRemove = (item: ChecklistItem) => {
 		removeFromEvent(profileId, event.key, item.id, item.source === "evento");
@@ -98,7 +99,13 @@ export const EventChecklistPanel = ({
 					event={event}
 					schedule={schedule}
 					isScheduleCustom={!!state.schedule}
-					audience={state.audience ?? ""}
+					facts={facts}
+					typedFacts={{
+						transport: state.transport,
+						audience: state.audience,
+						eventType: state.eventType,
+						duration: state.duration,
+					}}
 					notes={notes}
 					onScheduleChange={(rows) => {
 						setEventDetails(profileId, event.key, { schedule: rows });
@@ -109,8 +116,8 @@ export const EventChecklistPanel = ({
 					onEditScheduleModel={() => {
 						setIsEditingSchedule(true);
 					}}
-					onAudienceChange={(audience) => {
-						setEventDetails(profileId, event.key, { audience });
+					onFactChange={(key, value) => {
+						setEventDetails(profileId, event.key, { [key]: value });
 					}}
 					weather={weather}
 					onNotesChange={(value) => {
@@ -149,16 +156,9 @@ export const EventChecklistPanel = ({
 				branding={branding}
 				logo={logo}
 				schedule={schedule}
-				audience={state.audience ?? ""}
+				facts={facts}
 				notes={notes}
-				weather={
-					weather.forecast
-						? {
-								text: forecastText(weather.forecast),
-								symbol: weatherSymbol(weather.forecast.code),
-							}
-						: null
-				}
+				weather={forecastForPdf(weather)}
 				onClose={() => {
 					setIsSharing(false);
 				}}

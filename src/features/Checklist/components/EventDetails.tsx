@@ -3,7 +3,7 @@ import { format, parseISO } from "date-fns";
 import type { ChecklistEvent, ScheduleRow } from "../types";
 import type { EventForecast } from "../hooks/useEventForecast";
 import { forecastText, weatherSymbol } from "../utils/weather";
-import { transportLabel } from "../utils/schedule";
+import type { EventFact, FactKey } from "../utils/eventFacts";
 import { newItemId } from "../hooks/useChecklistStore";
 import { TimeInput } from "@/components/forms/TimeInput/TimeInput";
 
@@ -12,15 +12,25 @@ interface EventDetailsProps {
 	schedule: Array<ScheduleRow>;
 	/** The person changed the schedule of this event */
 	isScheduleCustom: boolean;
-	audience: string;
+	/** Transport, audience, event type and duration (eventFacts) */
+	facts: Array<EventFact>;
+	/** What was typed for each card, as typed */
+	typedFacts: Partial<Record<FactKey, string>>;
 	notes: string;
 	onScheduleChange: (rows: Array<ScheduleRow>) => void;
 	onScheduleReset: () => void;
 	onEditScheduleModel: () => void;
-	onAudienceChange: (audience: string) => void;
+	onFactChange: (key: FactKey, value: string) => void;
 	onNotesChange: (notes: string) => void;
 	weather: EventForecast;
 }
+
+const FACT_PLACEHOLDERS: Record<FactKey, string> = {
+	transport: "Ex.: van da banda",
+	audience: "Ex.: 200",
+	eventType: "Ex.: casamento",
+	duration: "Ex.: 3h",
+};
 
 const inputClass =
 	"rounded-md border border-gray-300 px-2 py-1.5 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500";
@@ -33,16 +43,16 @@ export const EventDetails = ({
 	event,
 	schedule,
 	isScheduleCustom,
-	audience,
+	facts,
+	typedFacts,
 	notes,
 	onScheduleChange,
 	onScheduleReset,
 	onEditScheduleModel,
-	onAudienceChange,
+	onFactChange,
 	onNotesChange,
 	weather,
 }: EventDetailsProps) => {
-	const transport = transportLabel(event);
 	const hasStart = !!event.startTime;
 
 	const update = (id: string, change: Partial<ScheduleRow>) => {
@@ -141,31 +151,35 @@ export const EventDetails = ({
 				<h4 className="text-sm font-semibold uppercase tracking-wide text-gray-500">
 					Informações do evento
 				</h4>
-				<div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-					<div className="rounded-md bg-gray-50 px-3 py-2">
-						<p className="text-xs text-gray-500">Transporte</p>
-						<p className="text-sm font-medium text-gray-900">
-							{transport ?? "—"}
-						</p>
-					</div>
-					<label className="flex flex-col rounded-md bg-gray-50 px-3 py-2">
-						<span className="text-xs text-gray-500">Público</span>
-						<input
-							className="bg-transparent text-sm font-medium text-gray-900 placeholder:font-normal placeholder:text-gray-400 focus:outline-none"
-							placeholder="Ex.: 200"
-							maxLength={40}
-							value={audience}
-							onChange={(input) => {
-								onAudienceChange(input.target.value);
-							}}
-						/>
-					</label>
-					<div className="rounded-md bg-gray-50 px-3 py-2">
-						<p className="text-xs text-gray-500">Tipo do evento</p>
-						<p className="text-sm font-medium text-gray-900">
-							{event.eventType ?? "—"}
-						</p>
-					</div>
+				{/* The same four cards as on top of both PDFs. From the proposal
+				    they are shown as they are; what it doesn't say is typed here */}
+				<div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+					{facts.map((fact) =>
+						fact.fromProposal ? (
+							<div key={fact.key} className="rounded-md bg-gray-50 px-3 py-2">
+								<p className="text-xs text-gray-500">{fact.label}</p>
+								<p className="text-sm font-medium text-gray-900">
+									{fact.value}
+								</p>
+							</div>
+						) : (
+							<label
+								key={fact.key}
+								className="flex flex-col rounded-md bg-gray-50 px-3 py-2"
+							>
+								<span className="text-xs text-gray-500">{fact.label}</span>
+								<input
+									className="min-w-0 bg-transparent text-sm font-medium text-gray-900 placeholder:font-normal placeholder:text-gray-400 focus:outline-none"
+									placeholder={FACT_PLACEHOLDERS[fact.key]}
+									maxLength={40}
+									value={typedFacts[fact.key] ?? ""}
+									onChange={(input) => {
+										onFactChange(fact.key, input.target.value);
+									}}
+								/>
+							</label>
+						)
+					)}
 				</div>
 				<div className="flex items-center gap-3 rounded-md bg-gray-50 px-3 py-2">
 					<span className="text-2xl" aria-hidden="true">

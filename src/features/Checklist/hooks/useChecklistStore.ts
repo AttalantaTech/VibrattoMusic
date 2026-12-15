@@ -48,7 +48,15 @@ interface ChecklistStore {
 		profileId: number,
 		eventKey: string,
 		details: Partial<
-			Pick<EventChecklistState, "schedule" | "audience" | "notes">
+			Pick<
+				EventChecklistState,
+				| "schedule"
+				| "audience"
+				| "notes"
+				| "transport"
+				| "eventType"
+				| "duration"
+			>
 		>
 	) => void;
 	removeManualEvent: (profileId: number, eventId: string) => void;
