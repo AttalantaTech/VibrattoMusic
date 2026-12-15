@@ -65,7 +65,7 @@ export const BandRatingsTab = () => {
 	return (
 		<div className="flex w-full flex-col gap-4">
 			<div>
-				<h1 className="text-2xl font-bold">Avaliações</h1>
+				<h1 className="text-2xl font-bold">Minhas Avaliações</h1>
 				<p className="mt-1 text-gray-600">
 					O que os contratantes acharam dos seus eventos
 				</p>

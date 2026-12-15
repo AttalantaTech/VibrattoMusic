@@ -30,7 +30,9 @@ describe("browser tab title", () => {
 		expect(pageNameFor("/band/me", { tab: "contracts" })).toBe(
 			"Modelos de Contratos"
 		);
-		expect(pageNameFor("/band/me", { tab: "ratings" })).toBe("Avaliações");
+		expect(pageNameFor("/band/me", { tab: "ratings" })).toBe(
+			"Minhas Avaliações"
+		);
 		expect(pageNameFor("/band/me", { tab: "settings" })).toBe("Ajustes");
 	});
 

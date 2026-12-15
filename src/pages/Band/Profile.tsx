@@ -50,7 +50,7 @@ export const BandProfile = () => {
 					subTabs: [
 						{ label: "Minhas Vendas", value: "sales" },
 						// Provisional: moves when the menu becomes "Meus shows"
-						{ label: "Avaliações", value: "ratings" },
+						{ label: "Minhas Avaliações", value: "ratings" },
 						{ label: "Modelos de Contratos", value: "contracts" },
 					],
 				},
