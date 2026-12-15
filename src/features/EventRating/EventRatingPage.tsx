@@ -22,6 +22,7 @@ import { useMusicalProduct } from "@/hooks/useMusicalProducts";
 import { useAuthStore } from "@/store/authStore";
 import { cn } from "@/lib/utils/cn";
 import { StarRating } from "./components/StarRating";
+import { RatingSummary } from "./components/RatingSummary";
 import {
 	COMMENT_MAX,
 	CRITERIA,
@@ -195,33 +196,16 @@ export const EventRatingPage = ({
 						{eventCard}
 
 						<section className="flex flex-col gap-3">
+							{/* Everything that was answered. What the public profile will
+							    show (all of it or only the overall score) is still open */}
 							<h2 className="text-sm font-semibold uppercase tracking-wide text-gray-500">
-								Assim ela aparece no perfil de {artistName}
+								Sua avaliação
 							</h2>
-							<div className="flex flex-col gap-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-								<div className="flex items-center justify-between gap-3">
-									<div>
-										<p className="font-semibold text-gray-900">
-											{user?.nome ?? "Você"}
-										</p>
-										<p className="text-xs text-gray-500">
-											{proposal.tipoEvento?.nome ?? "Evento"} ·{" "}
-											{formatDay(proposal.dataInicio)}
-										</p>
-									</div>
-									<StarRating value={saved.nota} label="Nota geral" />
-								</div>
-								{saved.comentario && (
-									<p className="whitespace-pre-line text-sm text-gray-800">
-										{saved.comentario}
-									</p>
-								)}
-								{saved.recomenda && (
-									<p className="flex items-center gap-1.5 text-sm text-green-700">
-										<ThumbsUp size={14} /> Recomenda
-									</p>
-								)}
-							</div>
+							<RatingSummary
+								rating={saved}
+								raterName={user?.nome ?? "Você"}
+								eventLabel={`${proposal.tipoEvento?.nome ?? "Evento"} · ${formatDay(proposal.dataInicio)}`}
+							/>
 							<p className="text-xs text-gray-500">
 								A avaliação não pode ser refeita depois de enviada.
 							</p>

@@ -16,6 +16,12 @@ export type EventsTableHiresRow = {
 	canSign: boolean;
 	onSeeProposal: (proposalId: string) => void;
 	onSeeContract: (proposalId: string) => void;
+	/** The event is over and can be rated (absent: no rating item) */
+	rating?: {
+		/** Score already given; null = not rated yet */
+		given: number | null;
+		onOpen: () => void;
+	};
 };
 
 export type EventsTableSaleRow = {

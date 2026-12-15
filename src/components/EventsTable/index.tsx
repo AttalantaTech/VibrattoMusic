@@ -1,5 +1,13 @@
 import { createColumnHelper } from "@tanstack/react-table";
-import { DollarSign, Eye, File, Pen, Share, SquarePen } from "lucide-react";
+import {
+	DollarSign,
+	Eye,
+	File,
+	Pen,
+	Share,
+	SquarePen,
+	Star,
+} from "lucide-react";
 import type {
 	EventsTableBudgetsData,
 	EventsTableBudgetsRow,
@@ -68,6 +76,7 @@ const columnsHires = [
 		cell: ({ row }) => {
 			const onSeeProposal = row.original.onSeeProposal;
 			const onSeeContract = row.original.onSeeContract;
+			const rating = row.original.rating;
 
 			return (
 				<div className="flex gap-2 text-gray-500">
@@ -96,6 +105,22 @@ const columnsHires = [
 							>
 								<File color="gray" size={16} />
 								<p>Visualizar Contrato</p>
+							</MoreOptionsDropdownItem>
+						) : null}
+
+						{/* Finished event: rate it, or see the rating given */}
+						{rating ? (
+							<MoreOptionsDropdownItem onClick={rating.onOpen}>
+								<Star
+									size={16}
+									className={rating.given ? "text-yellow-500" : "text-gray-500"}
+									fill={rating.given ? "currentColor" : "none"}
+								/>
+								<p>
+									{rating.given
+										? `Ver avaliação (${rating.given}/5)`
+										: "Avaliação do evento"}
+								</p>
 							</MoreOptionsDropdownItem>
 						) : null}
 					</Dropdown>
