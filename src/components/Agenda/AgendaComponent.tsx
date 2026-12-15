@@ -12,6 +12,7 @@ import { musicalProductService } from "@/api";
 import { Button } from "@/components/ui/Button/Button";
 import { usePreReservationReminders } from "@/hooks/useDismissedPreReservations";
 import type { PreReservation } from "@/hooks/usePreReservations";
+import { reservationDescription } from "@/utils/agendaProposalLink";
 import { proposalStatusLabel } from "@/components/BandProfile/Proposals/components/ProposalStatusCard/types";
 import { EventModal } from "../BandProfile/Agenda/EventModal/EventModal";
 import { toast } from "sonner";
@@ -85,7 +86,9 @@ export const AgendaComponent = () => {
 		setCurrentEvent({
 			id: 0,
 			title: `${proposal.tipoEvento?.nome ?? "Evento"} · ${reservation.client}`,
-			description: `Reserva da proposta nº ${proposal.id}`,
+			// Links the event to the proposal: the pre-reservation goes away
+			// once it is saved (agendaProposalLink)
+			description: reservationDescription(proposal.id),
 			date: parseISO(`${reservation.date}T${startTime || "00:00"}`),
 			startTime,
 			endTime: proposal.horaFim?.slice(0, 5) ?? "",

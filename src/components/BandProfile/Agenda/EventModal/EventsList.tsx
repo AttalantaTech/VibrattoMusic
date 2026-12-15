@@ -8,6 +8,7 @@ import { DialogDescription, DialogHeader } from "@/components/ui/dialog";
 import { DialogTitle } from "@radix-ui/react-dialog";
 import { sortByDate } from "@/utils/sortByDate";
 import { didPassMidnight } from "../utils";
+import { TONE_CARD, TONE_LABEL, eventTone } from "@/utils/agendaColors";
 
 interface EventsListProps {
 	date: Date;
@@ -76,10 +77,13 @@ export const EventsList = ({
 							.map((event) => (
 								<div
 									key={event.id || `${event.title}-${event.startTime}`}
-									className="border-l-4 border-primary-500 text-primary-500 bg-primary-50 p-3 min-h-32 rounded-lg flex justify-between items-start"
+									className={`border-l-4 p-3 min-h-32 rounded-lg flex justify-between items-start ${TONE_CARD[eventTone(event.availabilityOtherEvents)]}`}
 								>
 									<div>
 										<div className="font-medium">{event.title}</div>
+										<div className="text-xs font-medium">
+											{TONE_LABEL[eventTone(event.availabilityOtherEvents)]}
+										</div>
 										<div className="text-sm">
 											{formatDate(event.date)} •{" "}
 											{event.startTime && event.endTime ? (
