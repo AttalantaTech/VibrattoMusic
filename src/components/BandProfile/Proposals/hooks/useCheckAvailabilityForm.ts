@@ -4,7 +4,7 @@ import { checkAvailabilityValidationSchema } from "../schemas/checkAvailability.
 import { useForm } from "react-hook-form";
 import { format } from "date-fns";
 import { useEffect, useMemo } from "react";
-import { secondsToTime, toBR } from "@/utils";
+import { toBR } from "@/utils";
 
 export const useCheckAvailabilityForm = () => {
 	const initialValues: CheckAvailabilityForm =
@@ -14,9 +14,8 @@ export const useCheckAvailabilityForm = () => {
 				local: "",
 				descricao: "",
 				dataEvento: format(toBR(new Date()), "yyyy-MM-dd"),
-				// Optional; the duration is required and has no preset
+				// Optional
 				horaInicio: "",
-				duracao: "",
 			};
 		}, []);
 
@@ -25,18 +24,11 @@ export const useCheckAvailabilityForm = () => {
 		defaultValues: initialValues,
 	});
 
-	const setQuickDuration = (durationSeconds: number) => {
-		form.setValue("duracao", secondsToTime(durationSeconds), {
-			shouldValidate: true,
-		});
-	};
-
 	useEffect(() => {
 		form.reset(initialValues);
 	}, [initialValues, form]);
 
 	return {
 		form,
-		setQuickDuration,
 	};
 };

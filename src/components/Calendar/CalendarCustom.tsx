@@ -21,6 +21,13 @@ import type { AgendaDateStatus, ScheduleApiResponse } from "@/api/types";
 import { toZonedTime } from "date-fns-tz";
 import { TIME_ZONE } from "@/utils";
 import type { PreReservation } from "@/hooks/usePreReservations";
+import {
+	TONE_CHIP,
+	TONE_DOT,
+	TONE_LABEL,
+	dayTone,
+	eventTone,
+} from "@/utils/agendaColors";
 
 interface CalendarProps {
 	onSelectDate: (date: Date) => void;
@@ -198,6 +205,11 @@ export const CalendarCustom = ({
 					(reservation) => reservation.date === format(cloneDay, "yyyy-MM-dd")
 				);
 				const isPreReserved = preReservationsForDay.length > 0;
+				// Phones show a dot instead of the labels: blue while a date is
+				// waiting for confirmation, else the most restrictive event
+				const dotTone = isPreReserved
+					? "preReservation"
+					: dayTone(eventsForDay);
 
 				const agendaDateStatus = agendaData.find((eventApi) => {
 					return isSameDay(
@@ -254,19 +266,20 @@ export const CalendarCustom = ({
 							/>
 						)}
 
-						{eventsForDay.length > 0 && (
+						{dotTone && (
 							<span
 								aria-hidden="true"
-								className="mt-1 h-1.5 w-1.5 rounded-full bg-primary-500 sm:hidden"
+								className={`mt-1 h-1.5 w-1.5 rounded-full sm:hidden ${TONE_DOT[dotTone]}`}
 							/>
 						)}
 
-						{/* Event Space */}
+						{/* Event Space: each label in its booking's color, the same as
+						    the day above */}
 						<div className="mt-1 hidden sm:block flex-1 overflow-y-auto">
 							{preReservationsForDay.map((reservation) => (
 								<div
 									key={reservation.proposal.id}
-									className="mb-1 truncate rounded bg-[#D1E9FF] px-1 py-0.5 text-[10px] text-[#175CD3]"
+									className={`mb-1 truncate rounded px-1 py-0.5 text-[10px] ${TONE_CHIP.preReservation}`}
 								>
 									Pré-reserva · {reservation.client}
 								</div>
@@ -284,7 +297,10 @@ export const CalendarCustom = ({
 									.map((event) => (
 										<div
 											key={event.id}
-											className="bg-primary-100 text-primary-700 text-[10px] px-1 py-0.5 rounded mb-1 truncate"
+											title={
+												TONE_LABEL[eventTone(event.availabilityOtherEvents)]
+											}
+											className={`mb-1 truncate rounded px-1 py-0.5 text-[10px] ${TONE_CHIP[eventTone(event.availabilityOtherEvents)]}`}
 										>
 											{event.title}
 										</div>
