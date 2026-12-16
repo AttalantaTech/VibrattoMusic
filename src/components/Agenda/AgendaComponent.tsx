@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import type { AgendaEvent, ModalMode } from "../BandProfile/Agenda/types";
 import { useMusicalProductStore } from "@/store/musicalProduct/useMusicalProductStore";
 import { useSaveSchedule, useSchedule } from "@/hooks/useMusicalProducts";
@@ -66,6 +67,19 @@ export const AgendaComponent = () => {
 	const closeProposal = useCallback(() => {
 		setViewingProposalId(null);
 	}, []);
+
+	// "Visualizar evento" opens the event's page in Meus shows (contract,
+	// checklist, rating); the browser's back returns to the agenda
+	const navigate = useNavigate();
+	const openEventPage = useCallback(
+		(proposalId: number) => {
+			void navigate({
+				to: "/band/me",
+				search: { tab: "events", evento: proposalId },
+			});
+		},
+		[navigate]
+	);
 
 	// "Excluir" asks first: it used to remove the reminder at once
 	const [reservationToRemove, setReservationToRemove] =
@@ -506,11 +520,11 @@ export const AgendaComponent = () => {
 				currentEvent={currentEvent}
 				setCurrentEvent={setCurrentEvent}
 				proposalOf={proposalOf}
-				onViewEvent={setViewingProposalId}
+				onViewEvent={openEventPage}
 			/>
 
-			{/* "Visualizar evento": the proposal over the agenda, on its
-			    progress (signatures, down payment), as the band (seller) */}
+			{/* "Ver proposta" of a pre-reservation: the proposal over the agenda,
+			    on its progress (signatures, down payment), as the band (seller) */}
 			<ProposalViewer
 				proposalId={viewingProposalId}
 				initialView="progress"

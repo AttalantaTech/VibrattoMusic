@@ -23,7 +23,7 @@ interface EventsListProps {
 	onClose: () => void;
 	/** The proposal an event was booked from, for its status */
 	proposalOf?: (event: AgendaEvent) => ProposalResponse | undefined;
-	/** Opens the proposal over the agenda ("Visualizar evento") */
+	/** Opens the event's page in Meus shows ("Visualizar evento") */
 	onViewEvent?: (proposalId: number) => void;
 }
 export const EventsList = ({
@@ -123,8 +123,8 @@ export const EventsList = ({
 												</div>
 											)}
 
-										{/* Booked from a proposal: its status and a way to it,
-										    without leaving the agenda (10/12 meeting) */}
+										{/* Booked from a proposal: its status and its event page
+										    in Meus shows (10/12 meeting) */}
 										{proposalIdFromDescription(event.description) !== null && (
 											<div className="mt-3 flex flex-wrap items-center gap-2">
 												{proposalOf?.(event) && (
