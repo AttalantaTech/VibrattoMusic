@@ -17,7 +17,6 @@ export interface StatusPayloads {
 		description?: string;
 		date: string;
 		startTime?: string | null;
-		duration?: string | null;
 		location: string;
 	};
 	proposalRequested: {
@@ -155,7 +154,7 @@ const statusTemplates: { [K in StatusMessageType]: Template<K> } = {
 				{ icon: "📝", label: "Descrição", value: c.description },
 				{ icon: "📅", label: "Data", value: c.date },
 				{ icon: "⏰", label: "Início", value: c.startTime || "Não definido" },
-				{ icon: "⏳", label: "Duração", value: c.duration || "Não definido" },
+				// No duration: the availability check doesn't ask it (16/12)
 				{ icon: "📍", label: "Local", value: c.location },
 			],
 			link: c.link,

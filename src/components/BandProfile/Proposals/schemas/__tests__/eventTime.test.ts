@@ -10,7 +10,6 @@ const check: CheckAvailabilityForm = {
 	local: "Rio de Janeiro - RJ",
 	dataEvento: "2026-12-12",
 	horaInicio: "",
-	duracao: "",
 };
 
 const errorsOf = (data: CheckAvailabilityForm) => {
@@ -22,26 +21,26 @@ const errorsOf = (data: CheckAvailabilityForm) => {
 			);
 };
 
-// Availability check: the duration always (the band needs it to quote); the
-// start time is optional
+// Availability check: only the optional start time. The duration is no
+// longer asked (16/12); the band sets it in the proposal, where it stays
+// required (proposal.schema.test)
 describe("event time (availability check)", () => {
-	it("the duration is required", () => {
-		expect(errorsOf(check)).toEqual(["duracao: Duração é obrigatória"]);
+	it("no start time and no duration: valid", () => {
+		expect(errorsOf(check)).toEqual([]);
 	});
 
-	it("a duration without a start time is valid", () => {
-		expect(errorsOf({ ...check, duracao: "03:00:00" })).toEqual([]);
-	});
-
-	it("a start time without a duration is refused", () => {
-		expect(errorsOf({ ...check, horaInicio: "20:00" })).toEqual([
-			"duracao: Duração é obrigatória",
+	it("a start time is checked when filled in", () => {
+		expect(errorsOf({ ...check, horaInicio: "20:00" })).toEqual([]);
+		expect(errorsOf({ ...check, horaInicio: "25:00" })).toEqual([
+			"horaInicio: Formato de hora inválido",
 		]);
 	});
 
-	it("start time and duration picked: valid", () => {
-		expect(
-			errorsOf({ ...check, horaInicio: "20:00", duracao: "01:30:00" })
-		).toEqual([]);
+	it("the form has no duration field", () => {
+		const parsed = checkAvailabilityValidationSchema.parse({
+			...check,
+			duracao: "03:00:00",
+		});
+		expect("duracao" in parsed).toBe(false);
 	});
 });

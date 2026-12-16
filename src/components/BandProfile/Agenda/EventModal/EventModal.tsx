@@ -4,6 +4,7 @@ import { useEventForm } from "./useEventForm";
 import { EventsList } from "./EventsList";
 import { CreateEventForm } from "./CreateEventForm";
 import type { AgendaEvent } from "../types";
+import type { ProposalResponse } from "@/api/types";
 
 type ModalMode = "list" | "create" | "edit";
 
@@ -20,6 +21,8 @@ export interface EventModalProps {
 	onDelete?: (eventId: number) => Promise<void>;
 	currentEvent?: AgendaEvent | null;
 	setCurrentEvent?: Dispatch<SetStateAction<AgendaEvent | null>>;
+	proposalOf?: (event: AgendaEvent) => ProposalResponse | undefined;
+	onViewEvent?: (proposalId: number) => void;
 }
 
 export const EventModal = ({
@@ -35,6 +38,8 @@ export const EventModal = ({
 	onDelete,
 	currentEvent,
 	setCurrentEvent,
+	proposalOf,
+	onViewEvent,
 }: EventModalProps) => {
 	const { form, setQuickDuration, handleSubmitEvent, resetForm } = useEventForm(
 		{
@@ -72,6 +77,15 @@ export const EventModal = ({
 							if (onDelete) await onDelete(eventId);
 						}}
 						onClose={handleClose}
+						proposalOf={proposalOf}
+						onViewEvent={
+							onViewEvent &&
+							((proposalId) => {
+								// The day's list closes behind the proposal
+								handleClose();
+								onViewEvent(proposalId);
+							})
+						}
 					/>
 				) : (
 					<CreateEventForm

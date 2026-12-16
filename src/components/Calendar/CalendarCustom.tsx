@@ -14,13 +14,28 @@ import {
 	startOfDay,
 } from "date-fns";
 import { ptBR } from "date-fns/locale/pt-BR";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import {
+	ChevronLeft,
+	ChevronRight,
+	DollarSign,
+	TriangleAlert,
+} from "lucide-react";
 import type { AgendaEvent } from "../BandProfile/Agenda";
 import { sortByDate } from "@/utils/sortByDate";
 import type { AgendaDateStatus, ScheduleApiResponse } from "@/api/types";
 import { toZonedTime } from "date-fns-tz";
 import { TIME_ZONE } from "@/utils";
 import type { PreReservation } from "@/hooks/usePreReservations";
+import {
+	TONE_CHIP,
+	TONE_DOT,
+	TONE_LABEL,
+	dayTone,
+	eventTone,
+	proposalAlert,
+} from "@/utils/agendaColors";
+import type { ProposalResponse } from "@/api/types";
+import { proposalStatusLabel } from "@/components/BandProfile/Proposals/components/ProposalStatusCard/types";
 
 interface CalendarProps {
 	onSelectDate: (date: Date) => void;
@@ -31,6 +46,9 @@ interface CalendarProps {
 	agendaData?: Array<ScheduleApiResponse>;
 	/** Days promised by accepted proposals, not yet blocked by an event */
 	preReservations?: Array<PreReservation>;
+	/** The proposal an event was booked from: flags a payment due or a lost
+	 *  proposal on its label */
+	proposalOf?: (event: AgendaEvent) => ProposalResponse | undefined;
 }
 
 // Promised to a client (accepted proposal) but not blocked yet: blue, apart
@@ -45,6 +63,7 @@ export const CalendarCustom = ({
 	setCurrentMonth,
 	agendaData = [],
 	preReservations = [],
+	proposalOf,
 }: CalendarProps) => {
 	const nextMonth = () => {
 		setCurrentMonth(addMonths(currentMonth, 1));
@@ -198,6 +217,11 @@ export const CalendarCustom = ({
 					(reservation) => reservation.date === format(cloneDay, "yyyy-MM-dd")
 				);
 				const isPreReserved = preReservationsForDay.length > 0;
+				// Phones show a dot instead of the labels: blue while a date is
+				// waiting for confirmation, else the most restrictive event
+				const dotTone = isPreReserved
+					? "preReservation"
+					: dayTone(eventsForDay);
 
 				const agendaDateStatus = agendaData.find((eventApi) => {
 					return isSameDay(
@@ -254,19 +278,20 @@ export const CalendarCustom = ({
 							/>
 						)}
 
-						{eventsForDay.length > 0 && (
+						{dotTone && (
 							<span
 								aria-hidden="true"
-								className="mt-1 h-1.5 w-1.5 rounded-full bg-primary-500 sm:hidden"
+								className={`mt-1 h-1.5 w-1.5 rounded-full sm:hidden ${TONE_DOT[dotTone]}`}
 							/>
 						)}
 
-						{/* Event Space */}
+						{/* Event Space: each label in its booking's color, the same as
+						    the day above */}
 						<div className="mt-1 hidden sm:block flex-1 overflow-y-auto">
 							{preReservationsForDay.map((reservation) => (
 								<div
 									key={reservation.proposal.id}
-									className="mb-1 truncate rounded bg-[#D1E9FF] px-1 py-0.5 text-[10px] text-[#175CD3]"
+									className={`mb-1 truncate rounded px-1 py-0.5 text-[10px] ${TONE_CHIP.preReservation}`}
 								>
 									Pré-reserva · {reservation.client}
 								</div>
@@ -281,14 +306,38 @@ export const CalendarCustom = ({
 											startTimeB: b.startTime ?? "",
 										});
 									})
-									.map((event) => (
-										<div
-											key={event.id}
-											className="bg-primary-100 text-primary-700 text-[10px] px-1 py-0.5 rounded mb-1 truncate"
-										>
-											{event.title}
-										</div>
-									))}
+									.map((event) => {
+										const status = proposalOf?.(event)?.status.nome;
+										const alert = proposalAlert(status);
+										return (
+											<div
+												key={event.id}
+												title={[
+													TONE_LABEL[eventTone(event.availabilityOtherEvents)],
+													status && proposalStatusLabel(status),
+												]
+													.filter(Boolean)
+													.join(" · ")}
+												className={`mb-1 flex items-center gap-0.5 rounded px-1 py-0.5 text-[10px] ${TONE_CHIP[eventTone(event.availabilityOtherEvents)]} ${alert === "lost" ? "line-through" : ""}`}
+											>
+												{alert === "payment" && (
+													<DollarSign
+														size={10}
+														className="shrink-0"
+														aria-label="Aguardando pagamento"
+													/>
+												)}
+												{alert === "lost" && (
+													<TriangleAlert
+														size={10}
+														className="shrink-0"
+														aria-label={proposalStatusLabel(status ?? "")}
+													/>
+												)}
+												<span className="truncate">{event.title}</span>
+											</div>
+										);
+									})}
 						</div>
 					</div>
 				);
