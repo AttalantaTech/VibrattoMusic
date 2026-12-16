@@ -7,7 +7,7 @@ import { mapAgendaEventToFormData } from "@/utils/mapAgendaEventToFormData";
 import type { CommitmentAPI, MusicalProductSchedule } from "@/api/types";
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { CalendarClock } from "lucide-react";
+import { CalendarClock, Eye } from "lucide-react";
 import { musicalProductService } from "@/api";
 import { Button } from "@/components/ui/Button/Button";
 import { usePreReservationReminders } from "@/hooks/useDismissedPreReservations";
@@ -396,7 +396,19 @@ export const AgendaComponent = () => {
 												{proposalStatusLabel(reservation.proposal.status.nome)}
 											</p>
 										</div>
-										<div className="flex shrink-0 gap-2">
+										<div className="flex shrink-0 flex-wrap gap-2">
+											{/* See the proposal before blocking the date (16/12) */}
+											<Button
+												size="sm"
+												variant="transparent"
+												className="w-full gap-1 border border-gray-300 sm:w-auto"
+												onClick={() => {
+													setViewingProposalId(reservation.proposal.id);
+												}}
+											>
+												<Eye size={16} />
+												Ver proposta
+											</Button>
 											<Button
 												size="sm"
 												variant="secondary"
