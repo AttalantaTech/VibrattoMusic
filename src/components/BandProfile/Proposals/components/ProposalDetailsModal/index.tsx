@@ -26,6 +26,7 @@ import { Accordion } from "@/components/ui/Accordion";
 import { useState, type ReactNode } from "react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { PdfViewer } from "@/components/PdfViewer/PdfViewer";
+import { RateEventButton } from "@/features/EventRating/components/RateEventButton";
 
 interface ProposalDetailsModalProps {
 	mode: "Contracted" | "Contractor";
@@ -339,6 +340,12 @@ export const ProposalDetailsModal = ({
 								<span className="font-medium">Contratação Concluída</span>
 							</div>
 						)}
+
+						<RateEventButton
+							proposal={proposal}
+							isContractor={viewerIsContractor}
+							onClose={onClose}
+						/>
 
 						<Button variant="secondary" onClick={onClose}>
 							Fechar

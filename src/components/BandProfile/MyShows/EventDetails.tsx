@@ -8,6 +8,7 @@ import {
 	FileSignature,
 	ListChecks,
 	Share,
+	Star,
 } from "lucide-react";
 import type { ProposalResponse } from "@/api/types";
 import { Button } from "@/components/ui/Button/Button";
@@ -31,8 +32,13 @@ import { ShowStatusBadge, clientOf, dayParts } from "./ShowParts";
 import { useMusicalProductStore } from "@/store/musicalProduct/useMusicalProductStore";
 import { EventChecklistPanel } from "@/features/Checklist/components/EventChecklistPanel";
 import { useProposalChecklistEvent } from "@/features/Checklist/hooks/useProposalChecklistEvent";
+import { useRatingsReceived } from "@/hooks/useEventRatings";
+import { canRateEvent } from "@/features/EventRating/utils/ratingDemo";
+import { RatingSummary } from "@/features/EventRating/components/RatingSummary";
+import { DemoBanner } from "@/features/EventRating/components/DemoBanner";
+import { eventLabel, raterName } from "@/features/EventRating/utils/eventLabel";
 
-export type EventTab = "contract" | "checklist" | "finance";
+export type EventTab = "contract" | "checklist" | "finance" | "rating";
 
 const TABS: Array<{
 	tab: EventTab;
@@ -43,6 +49,8 @@ const TABS: Array<{
 	{ tab: "contract", label: "Contrato", icon: FileSignature },
 	{ tab: "checklist", label: "Checklist", icon: ListChecks },
 	{ tab: "finance", label: "Financeiro", icon: Calculator, soon: true },
+	// Only once the show happened (canRateEvent)
+	{ tab: "rating", label: "Avaliação", icon: Star },
 ];
 
 /** What a tab not built yet will hold, so Felipe can see the plan in place */
@@ -118,6 +126,36 @@ const ChecklistTab = ({ show }: { show: ProposalResponse }) => {
 			<div className="rounded-lg border border-gray-200 bg-white p-4 sm:p-5">
 				<EventChecklistPanel event={event} />
 			</div>
+		</div>
+	);
+};
+
+/**
+ * What the contractor answered about this show (Felipe, 10/12: each
+ * event's rating in its details; the summary is in Meus shows › Avaliações)
+ */
+const RatingTab = ({ show }: { show: ProposalResponse }) => {
+	const { activeProduct } = useMusicalProductStore();
+	const { data: received, isLoading } = useRatingsReceived(activeProduct?.id);
+	const rating = received?.[show.identificadorUnico] ?? null;
+
+	if (isLoading) return <TableSkeleton />;
+
+	return (
+		<div className="flex flex-col gap-4">
+			<DemoBanner />
+			{rating ? (
+				<RatingSummary
+					rating={rating}
+					raterName={raterName(show)}
+					eventLabel={eventLabel(show)}
+				/>
+			) : (
+				<p className="rounded-lg border border-dashed border-gray-300 p-8 text-center text-gray-600">
+					{raterName(show)} ainda não avaliou este evento. A avaliação aparece
+					aqui assim que for enviada.
+				</p>
+			)}
 		</div>
 	);
 };
@@ -247,7 +285,9 @@ export const EventDetails = ({ proposalId, onBack }: EventDetailsProps) => {
 				role="tablist"
 				className="flex gap-1 overflow-x-auto rounded-lg bg-gray-100 p-1 text-sm"
 			>
-				{TABS.map(({ tab: value, label, icon: Icon, soon }) => (
+				{TABS.filter(
+					(option) => option.tab !== "rating" || canRateEvent(show)
+				).map(({ tab: value, label, icon: Icon, soon }) => (
 					<button
 						key={value}
 						type="button"
@@ -279,6 +319,8 @@ export const EventDetails = ({ proposalId, onBack }: EventDetailsProps) => {
 					<ContractTab show={show} />
 				) : tab === "checklist" ? (
 					<ChecklistTab show={show} />
+				) : tab === "rating" ? (
+					<RatingTab show={show} />
 				) : (
 					<div className="rounded-lg border border-dashed border-gray-300 p-8 text-center text-gray-600">
 						<p className="font-medium text-gray-900">Em breve</p>

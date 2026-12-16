@@ -77,6 +77,12 @@ import {
 	monthOptions,
 	type MonthKey,
 } from "@/components/BandProfile/MyShows/monthGroups";
+import { RatingDialog } from "@/features/EventRating/components/RatingDialog";
+import {
+	canRateEvent,
+	type EventRating,
+} from "@/features/EventRating/utils/ratingDemo";
+import { useRatingsReceived } from "@/hooks/useEventRatings";
 
 // Sales are grouped by the event's month, not by when the proposal was made
 const eventDateOf = (proposal: ProposalResponse) => proposal.dataInicio;
@@ -109,6 +115,11 @@ export const SalesTab = () => {
 	const [monthChoice, setMonthChoice] = useState<MonthKey | null | undefined>(
 		undefined
 	);
+	// Rating shown from the Detalhes menu (null = closed)
+	const [shownRating, setShownRating] = useState<{
+		proposal: ProposalResponse;
+		rating: EventRating;
+	} | null>(null);
 
 	const {
 		data: filteredProposals,
@@ -219,6 +230,25 @@ export const SalesTab = () => {
 		[filteredProposals?.data]
 	);
 
+	// The band only sees a rating once the contractor sent it (demonstration:
+	// rated in this browser)
+	const { data: ratingsReceived } = useRatingsReceived(activeProduct?.id);
+	const ratingOf = useCallback(
+		(event: ProposalResponse) => {
+			const rating = canRateEvent(event)
+				? (ratingsReceived?.[event.identificadorUnico] ?? null)
+				: null;
+			if (!rating) return undefined;
+			return {
+				given: rating.nota,
+				onOpen: () => {
+					setShownRating({ proposal: event, rating });
+				},
+			};
+		},
+		[ratingsReceived]
+	);
+
 	const tableData: EventsTableSaleData = useMemo(
 		() =>
 			shownProposals.map((event) => {
@@ -258,6 +288,7 @@ export const SalesTab = () => {
 					onConfirmDownPayment: awaitsDownPayment(event)
 						? handleOpenConfirmPayment
 						: undefined,
+					rating: ratingOf(event),
 				};
 			}),
 		[
@@ -268,6 +299,7 @@ export const SalesTab = () => {
 			handleEditContract,
 			handleOpenConfirmPayment,
 			handleCounterProposal,
+			ratingOf,
 		]
 	);
 
@@ -381,6 +413,13 @@ export const SalesTab = () => {
 				}}
 				onClose={() => {
 					setProposalToConfirmPayment(null);
+				}}
+			/>
+
+			<RatingDialog
+				rated={shownRating}
+				onClose={() => {
+					setShownRating(null);
 				}}
 			/>
 

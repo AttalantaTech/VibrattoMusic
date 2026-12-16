@@ -14,6 +14,7 @@ const bandProfileSearchSchema = z.object({
 			"hires",
 			"proposals",
 			"contracts",
+			"ratings",
 			"checklist",
 			"checklist-pdf",
 			"favorites",

@@ -1,10 +1,12 @@
-import { Bell, CalendarClock, X } from "lucide-react";
+import { Bell, CalendarClock, Star, X } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { format, parseISO } from "date-fns";
 import { useAuthStore } from "../../../store/authStore";
 import { useMusicalProductStore } from "@/store/musicalProduct/useMusicalProductStore";
 import { usePreReservationReminders } from "@/hooks/useDismissedPreReservations";
+import { useEventsToRate } from "@/hooks/useEventsToRate";
+import { formatDay } from "@/features/EventRating/utils/eventLabel";
 
 interface Notification {
 	id: string;
@@ -31,7 +33,10 @@ export const NotificationBell = () => {
 	const { preReservations, remove } = usePreReservationReminders(
 		isAuthenticated ? activeProduct?.id : undefined
 	);
-	const badgeCount = unreadCount + preReservations.length;
+	// Also a pending task: a finished hiring not rated yet. It leaves the list
+	// once rated (decided with Felipe on 10/12/2026: rate from the event)
+	const toRate = useEventsToRate(isAuthenticated);
+	const badgeCount = unreadCount + preReservations.length + toRate.length;
 
 	// Click outside to close dropdown
 	useEffect(() => {
@@ -189,7 +194,38 @@ export const NotificationBell = () => {
 									</button>
 								</div>
 							))}
-							{notifications.length === 0 && preReservations.length === 0 ? (
+							{toRate.map((hire) => (
+								<button
+									key={hire.identificadorUnico}
+									type="button"
+									className="flex w-full items-start gap-3 border-b border-gray-100 bg-amber-50 p-3 text-left transition-colors hover:bg-amber-100 sm:p-4"
+									onClick={() => {
+										setShowNotificationDropdown(false);
+										void navigate({
+											to: "/avaliar/$id",
+											params: { id: hire.identificadorUnico },
+										});
+									}}
+								>
+									<Star className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+									<span className="min-w-0 flex-1">
+										<span className="block text-sm font-medium text-gray-900">
+											Como foi o evento de{" "}
+											{formatDay(hire.dataFim || hire.dataInicio)}?
+										</span>
+										<span className="block truncate text-xs text-gray-600">
+											{hire.tipoEvento?.nome ?? "Evento"} ·{" "}
+											{hire.produtoMusical.nome}
+										</span>
+										<span className="mt-1 block text-xs font-medium text-amber-700">
+											Avalie o evento
+										</span>
+									</span>
+								</button>
+							))}
+							{notifications.length === 0 &&
+							preReservations.length === 0 &&
+							toRate.length === 0 ? (
 								<div className="p-6 sm:p-8 text-center text-gray-500">
 									<div className="mb-2">
 										<Bell className="mx-auto w-8 h-8 text-gray-400" />

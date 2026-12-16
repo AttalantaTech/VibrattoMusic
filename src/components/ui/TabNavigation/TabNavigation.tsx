@@ -117,13 +117,15 @@ export const TabNavigation = ({
 										}}
 									>
 										{tab.label}
+										{/* Inside the button, on the label's line: outside it the
+										    count fell under the tab, over the underline */}
+										{tab.badgeCount !== undefined && (
+											<span className="ml-1.5 rounded-full bg-gray-100 px-1.5 py-0.5 text-xs font-semibold text-gray-600 sm:ml-2 sm:px-2">
+												{tab.badgeCount}
+											</span>
+										)}
 										{tab.subTabs && <ChevronDown className="ml-1 h-4 w-4" />}
 									</button>
-									{tab.badgeCount !== undefined && (
-										<span className="ml-1 sm:ml-2 text-xs text-gray-600 bg-gray-100 px-1.5 sm:px-2 py-0.5 rounded-full font-semibold">
-											{tab.badgeCount}
-										</span>
-									)}
 									{variant === "underline" && (isActive || currentSubTab) && (
 										<div className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary-600" />
 									)}

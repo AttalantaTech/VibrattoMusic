@@ -1,5 +1,13 @@
 import { createColumnHelper } from "@tanstack/react-table";
-import { DollarSign, Eye, File, Pen, Share, SquarePen } from "lucide-react";
+import {
+	DollarSign,
+	Eye,
+	File,
+	Pen,
+	Share,
+	SquarePen,
+	Star,
+} from "lucide-react";
 import type {
 	EventsTableBudgetsData,
 	EventsTableBudgetsRow,
@@ -7,6 +15,7 @@ import type {
 	EventsTableHiresRow,
 	EventsTableSaleData,
 	EventsTableSaleRow,
+	RowRating,
 } from "./types";
 import { GenericTable } from "../ui/Table/Table";
 import { Dropdown } from "../ui/Dropdown/Dropdown";
@@ -24,6 +33,22 @@ interface EventsTableProps {
 	mode?: "hires" | "sale" | "budgets";
 }
 
+// "Avaliação do evento" (not rated yet) or "Ver avaliação (n/5)"
+const RatingMenuItem = ({ rating }: { rating: RowRating }) => (
+	<MoreOptionsDropdownItem onClick={rating.onOpen}>
+		<Star
+			size={16}
+			className={rating.given ? "text-yellow-500" : "text-gray-500"}
+			fill={rating.given ? "currentColor" : "none"}
+		/>
+		<p>
+			{rating.given
+				? `Ver avaliação (${rating.given}/5)`
+				: "Avaliação do evento"}
+		</p>
+	</MoreOptionsDropdownItem>
+);
+
 const columnHelperHires = createColumnHelper<EventsTableHiresRow>();
 const columnsHires = [
 	columnHelperHires.accessor("event", {
@@ -31,6 +56,7 @@ const columnsHires = [
 		size: 300,
 		cell: (info) => {
 			const event = info.getValue<EventsTableSaleRow["event"]>();
+			const rating = info.row.original.rating;
 			return (
 				<div className="flex flex-col min-w-0 w-full">
 					<div
@@ -43,6 +69,17 @@ const columnsHires = [
 					<div className="text-gray-500 truncate">
 						{event.subtitle ?? `Criada em ${formatDate(event.date)}`}
 					</div>
+					{/* The event behind the count on "Contratações": still to rate */}
+					{rating && !rating.given ? (
+						<button
+							type="button"
+							className="mt-1 inline-flex w-fit items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800 hover:bg-amber-200"
+							onClick={rating.onOpen}
+						>
+							<Star size={12} aria-hidden="true" />
+							Avalie este evento
+						</button>
+					) : null}
 				</div>
 			);
 		},
@@ -68,6 +105,7 @@ const columnsHires = [
 		cell: ({ row }) => {
 			const onSeeProposal = row.original.onSeeProposal;
 			const onSeeContract = row.original.onSeeContract;
+			const rating = row.original.rating;
 
 			return (
 				<div className="flex gap-2 text-gray-500">
@@ -98,6 +136,9 @@ const columnsHires = [
 								<p>Visualizar Contrato</p>
 							</MoreOptionsDropdownItem>
 						) : null}
+
+						{/* Finished event: rate it, or see the rating given */}
+						{rating ? <RatingMenuItem rating={rating} /> : null}
 					</Dropdown>
 				</div>
 			);
@@ -236,6 +277,11 @@ const columnsSale = [
 								<DollarSign color="gray" size={16} />
 								<p>Confirmar Recebimento do Sinal</p>
 							</MoreOptionsDropdownItem>
+						) : null}
+
+						{/* The rating this event got */}
+						{row.original.rating ? (
+							<RatingMenuItem rating={row.original.rating} />
 						) : null}
 					</Dropdown>
 				</div>

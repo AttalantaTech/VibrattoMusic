@@ -66,6 +66,16 @@ vi.mock("@/features/Checklist/components/EventChecklistPanel", () => ({
 	),
 }));
 
+const ratings = vi.hoisted(() => ({ received: {} as Record<string, unknown> }));
+vi.mock("@/hooks/useEventRatings", () => ({
+	useRatingsReceived: () => ({ data: ratings.received, isLoading: false }),
+}));
+vi.mock("@/features/EventRating/components/RatingSummary", () => ({
+	RatingSummary: ({ rating }: { rating: { nota: number } }) => (
+		<p>Nota {rating.nota}</p>
+	),
+}));
+
 describe("EventDetails", () => {
 	beforeEach(() => {
 		state.isError = false;
@@ -163,6 +173,45 @@ describe("EventDetails", () => {
 		render(<EventDetails proposalId={99} onBack={vi.fn()} />);
 		expect(
 			screen.getByText("Não foi possível abrir este evento.")
+		).toBeInTheDocument();
+	});
+
+	it("has no rating tab before the show", () => {
+		render(<EventDetails proposalId={12} onBack={vi.fn()} />);
+		expect(
+			screen.queryByRole("tab", { name: /Avaliação/ })
+		).not.toBeInTheDocument();
+	});
+
+	it("shows the contractor's rating of a show that happened", () => {
+		state.proposal = show({
+			id: 12,
+			identificadorUnico: "abc",
+			status: "ContratacaoConcluida",
+			dataInicio: "2026-11-28T00:00:00",
+			dataFim: "2026-11-28T00:00:00",
+		} as never);
+		ratings.received = { abc: { nota: 5 } };
+		render(<EventDetails proposalId={12} onBack={vi.fn()} />);
+
+		fireEvent.click(screen.getByRole("tab", { name: /Avaliação/ }));
+		expect(screen.getByText("Nota 5")).toBeInTheDocument();
+	});
+
+	it("says when the contractor hasn't rated yet", () => {
+		state.proposal = show({
+			id: 12,
+			identificadorUnico: "abc",
+			status: "ContratacaoConcluida",
+			dataInicio: "2026-11-28T00:00:00",
+			dataFim: "2026-11-28T00:00:00",
+		} as never);
+		ratings.received = {};
+		render(<EventDetails proposalId={12} onBack={vi.fn()} />);
+
+		fireEvent.click(screen.getByRole("tab", { name: /Avaliação/ }));
+		expect(
+			screen.getByText(/ainda não avaliou este evento/)
 		).toBeInTheDocument();
 	});
 });
