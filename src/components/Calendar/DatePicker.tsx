@@ -28,6 +28,11 @@ interface DatePickerProps {
 	currentMonth?: Date;
 	setCurrentMonth?: (date: Date) => void;
 	events?: Array<ScheduleApiResponse>;
+	/**
+	 * The agenda could not be loaded (e.g. 403 for who isn't the owner): the
+	 * days have no status, so nothing may look "Disponível"
+	 */
+	availabilityUnknown?: boolean;
 }
 
 function capitalize(text: string) {
@@ -41,6 +46,7 @@ export function DatePicker({
 	currentMonth = new Date(),
 	setCurrentMonth,
 	events = [],
+	availabilityUnknown = false,
 }: DatePickerProps) {
 	const [selectedDate, setSelectedDate] = useState<Date | null>(null);
 	// Blocked day the client clicked: explained below the calendar
@@ -300,7 +306,16 @@ export function DatePicker({
 			<div className="max-w-md mx-auto">
 				{renderDaysOfWeek()}
 				{renderCells()}
-				{mode === "check-availability" && (
+				{mode === "check-availability" && availabilityUnknown && (
+					<p
+						role="status"
+						className="-mt-3 rounded-md border border-[#FEDF89] bg-[#FFFAEB] px-3 py-2 text-sm text-[#B54708]"
+					>
+						Não foi possível carregar a disponibilidade desta agenda. Envie o
+						pedido mesmo assim: o profissional confirma se a data está livre.
+					</p>
+				)}
+				{mode === "check-availability" && !availabilityUnknown && (
 					<div className="-mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-gray-500">
 						{(["Livre", "OcupadoComEspaco", "Ocupado"] as const).map(
 							(status) => (
@@ -321,12 +336,14 @@ export function DatePicker({
 					>
 						{blockedDate
 							? `${format(blockedDate, "dd/MM")} está indisponível. Escolha outra data.`
-							: selectedDate &&
-								`${format(selectedDate, "dd/MM")} · ${dateStatusLegend(statusOn(selectedDate) ?? "Livre")}${
-									statusOn(selectedDate) === "OcupadoComEspaco"
-										? ": a banda já tem outro evento nesse dia"
-										: ""
-								}`}
+							: selectedDate && availabilityUnknown
+								? `${format(selectedDate, "dd/MM")} selecionada`
+								: selectedDate &&
+									`${format(selectedDate, "dd/MM")} · ${dateStatusLegend(statusOn(selectedDate) ?? "Livre")}${
+										statusOn(selectedDate) === "OcupadoComEspaco"
+											? ": a banda já tem outro evento nesse dia"
+											: ""
+									}`}
 					</p>
 				)}
 			</div>

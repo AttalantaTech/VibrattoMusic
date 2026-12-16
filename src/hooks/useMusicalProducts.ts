@@ -6,6 +6,7 @@ import type {
 	MusicalProductSchedule,
 } from "../api/types";
 import { useAuthStore } from "@/store/authStore";
+import { VibrattoApiError } from "@/api/middleware/errorHandler";
 import { profileKeys } from "./useProfileStatus";
 
 // Query Keys
@@ -89,6 +90,11 @@ export const useSchedule = (
 		},
 		enabled: enabled && productId > 0,
 		staleTime: 5 * 60 * 1000, // 5 minutes
+		// A refusal (403 for who isn't the owner) won't change on retry: show
+		// the "couldn't load" notice at once instead of after ~7 s
+		retry: (failureCount, error) =>
+			!(error instanceof VibrattoApiError && error.statusCode < 500) &&
+			failureCount < 3,
 	});
 };
 
