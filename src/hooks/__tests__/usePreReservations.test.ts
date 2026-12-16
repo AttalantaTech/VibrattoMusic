@@ -12,12 +12,21 @@ const proposal = (id: number, status: string, date: string) =>
 		tipoEvento: { id: 1, nome: "Casamento" },
 	}) as unknown as ProposalResponse;
 
-const day = (date: string, status: ScheduleApiResponse["status"]) =>
+const day = (
+	date: string,
+	status: ScheduleApiResponse["status"],
+	descriptions: Array<string> = []
+) =>
 	({
 		data: `${date}T00:00:00`,
 		status,
-		compromissos: [],
-	}) as ScheduleApiResponse;
+		compromissos: descriptions.map((descricao, index) => ({
+			id: index + 1,
+			titulo: "Evento",
+			descricao,
+			disponibilidadeOutrosEventos: true,
+		})),
+	}) as unknown as ScheduleApiResponse;
 
 const TODAY = "2026-10-30";
 
@@ -58,14 +67,44 @@ describe("pre-reservations", () => {
 		).toEqual([]);
 	});
 
-	it("an event that still allows others (A Consultar) doesn't reserve the date", () => {
+	// Felipe, 10/12: confirmed allowing other events, the pre-reservation
+	// stayed next to the event even after reloading
+	it("is gone once its event is saved, even allowing other events", () => {
 		expect(
 			pendingPreReservations(
 				[proposal(1, "Aceita", "2026-12-20")],
-				[day("2026-12-20", "OcupadoComEspaco")],
+				[day("2026-12-20", "OcupadoComEspaco", ["Reserva da proposta nº 1"])],
 				TODAY
 			)
-		).toHaveLength(1);
+		).toEqual([]);
+	});
+
+	it("another event that allows others doesn't confirm the proposal", () => {
+		const result = pendingPreReservations(
+			[proposal(1, "Aceita", "2026-12-20")],
+			[
+				day("2026-12-20", "OcupadoComEspaco", [
+					"Ensaio",
+					"Reserva da proposta nº 12",
+				]),
+			],
+			TODAY
+		);
+		expect(result.map((r) => r.proposal.id)).toEqual([1]);
+	});
+
+	it("the link survives a description the professional added to", () => {
+		expect(
+			pendingPreReservations(
+				[proposal(7, "AguardandoPagamento", "2026-12-20")],
+				[
+					day("2026-12-20", "OcupadoComEspaco", [
+						"Levar o som. Reserva da proposta nº 7",
+					]),
+				],
+				TODAY
+			)
+		).toEqual([]);
 	});
 
 	it("pending, refused or past proposals don't count", () => {

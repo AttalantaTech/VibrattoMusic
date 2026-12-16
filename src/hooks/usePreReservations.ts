@@ -4,6 +4,7 @@ import type { ProposalResponse, ScheduleApiResponse } from "@/api/types";
 import { musicalProductService } from "@/api";
 import { useFilteredProposals } from "@/hooks/useProposals";
 import { musicalProductKeys } from "@/hooks/useMusicalProducts";
+import { proposalIdFromDescription } from "@/utils/agendaProposalLink";
 
 // Accepted proposals (signing, waiting for the down payment or already paid):
 // the date is promised, but the agenda is only blocked when the professional
@@ -31,8 +32,11 @@ export const proposalClient = (proposal: ProposalResponse) =>
 	"Contratante";
 
 /**
- * Accepted proposals whose day isn't blocked in the agenda yet. A day counts
- * as reserved once it is "Ocupado" (an event that doesn't allow others)
+ * Accepted proposals not confirmed in the agenda yet. One is done when:
+ * - the agenda has an event for that proposal, whichever the availability
+ *   the professional chose (before, "allows other events" kept the
+ *   pre-reservation forever, as Felipe saw on 15/12 and 20/12), or
+ * - the day is "Ocupado": nothing else fits in it anyway
  */
 export const pendingPreReservations = (
 	proposals: Array<ProposalResponse>,
@@ -42,9 +46,15 @@ export const pendingPreReservations = (
 	const blocked = new Set(
 		schedule.filter((s) => s.status === "Ocupado").map((s) => day(s.data))
 	);
+	const confirmed = new Set(
+		schedule.flatMap((s) =>
+			s.compromissos.map((event) => proposalIdFromDescription(event.descricao))
+		)
+	);
 
 	return proposals
 		.filter((p) => PRE_RESERVATION_STATUSES.includes(p.status.nome))
+		.filter((p) => !confirmed.has(p.id))
 		.map((p) => ({
 			proposal: p,
 			date: day(p.dataInicio),

@@ -1,6 +1,7 @@
-import { Edit, Trash2, AlertCircleIcon } from "lucide-react";
+import { Edit, Trash2, AlertCircleIcon, Eye } from "lucide-react";
 import { Button } from "../../../ui/Button/Button";
-import type { Dispatch, SetStateAction } from "react";
+import { useState, type Dispatch, type SetStateAction } from "react";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog/ConfirmDialog";
 import type { AgendaEvent } from "../types";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -8,6 +9,10 @@ import { DialogDescription, DialogHeader } from "@/components/ui/dialog";
 import { DialogTitle } from "@radix-ui/react-dialog";
 import { sortByDate } from "@/utils/sortByDate";
 import { didPassMidnight } from "../utils";
+import { TONE_CARD, TONE_LABEL, eventTone } from "@/utils/agendaColors";
+import { proposalIdFromDescription } from "@/utils/agendaProposalLink";
+import { ProposalStatusCard } from "@/components/BandProfile/Proposals/components/ProposalStatusCard";
+import type { ProposalResponse } from "@/api/types";
 
 interface EventsListProps {
 	date: Date;
@@ -16,6 +21,10 @@ interface EventsListProps {
 	onCreate: () => void;
 	onDelete: (eventId: number) => Promise<void>;
 	onClose: () => void;
+	/** The proposal an event was booked from, for its status */
+	proposalOf?: (event: AgendaEvent) => ProposalResponse | undefined;
+	/** Opens the proposal over the agenda ("Visualizar evento") */
+	onViewEvent?: (proposalId: number) => void;
 }
 export const EventsList = ({
 	date,
@@ -24,10 +33,15 @@ export const EventsList = ({
 	onCreate,
 	onDelete,
 	onClose,
+	proposalOf,
+	onViewEvent,
 }: EventsListProps) => {
 	const formatDate = (date: Date) => {
 		return format(date, "dd/MM/yyyy", { locale: ptBR });
 	};
+
+	// The trash icon used to delete at once, with no way back
+	const [eventToDelete, setEventToDelete] = useState<AgendaEvent | null>(null);
 
 	const hasAvailabilityOtherEvents =
 		events && events?.length > 0
@@ -76,10 +90,13 @@ export const EventsList = ({
 							.map((event) => (
 								<div
 									key={event.id || `${event.title}-${event.startTime}`}
-									className="border-l-4 border-primary-500 text-primary-500 bg-primary-50 p-3 min-h-32 rounded-lg flex justify-between items-start"
+									className={`border-l-4 p-3 min-h-32 rounded-lg flex justify-between items-start ${TONE_CARD[eventTone(event.availabilityOtherEvents)]}`}
 								>
 									<div>
 										<div className="font-medium">{event.title}</div>
+										<div className="text-xs font-medium">
+											{TONE_LABEL[eventTone(event.availabilityOtherEvents)]}
+										</div>
 										<div className="text-sm">
 											{formatDate(event.date)} •{" "}
 											{event.startTime && event.endTime ? (
@@ -105,6 +122,33 @@ export const EventsList = ({
 													</span>
 												</div>
 											)}
+
+										{/* Booked from a proposal: its status and a way to it,
+										    without leaving the agenda (10/12 meeting) */}
+										{proposalIdFromDescription(event.description) !== null && (
+											<div className="mt-3 flex flex-wrap items-center gap-2">
+												{proposalOf?.(event) && (
+													<ProposalStatusCard
+														name={proposalOf(event)?.status.nome ?? ""}
+													/>
+												)}
+												{onViewEvent && (
+													<button
+														type="button"
+														className="flex items-center gap-1 rounded-md border border-current bg-white/70 px-2 py-0.5 text-xs font-semibold hover:bg-white"
+														onClick={() => {
+															const id = proposalIdFromDescription(
+																event.description
+															);
+															if (id !== null) onViewEvent(id);
+														}}
+													>
+														<Eye size={14} />
+														Visualizar evento
+													</button>
+												)}
+											</div>
+										)}
 									</div>
 
 									<div className="flex gap-4">
@@ -119,8 +163,10 @@ export const EventsList = ({
 
 										<button
 											className="text-gray-500 hover:text-gray-700"
-											onClick={async () => {
-												await onDelete(event.id);
+											aria-label={`Excluir o evento ${event.title}`}
+											title="Excluir evento"
+											onClick={() => {
+												setEventToDelete(event);
 											}}
 										>
 											<Trash2 size={20} />
@@ -169,6 +215,29 @@ export const EventsList = ({
 					Criar Evento
 				</Button>
 			</div>
+
+			<ConfirmDialog
+				open={!!eventToDelete}
+				onOpenChange={(open) => {
+					if (!open) setEventToDelete(null);
+				}}
+				title="Excluir evento?"
+				description={
+					<>
+						<span className="font-medium text-gray-700">
+							{eventToDelete?.title}
+						</span>{" "}
+						sai da sua agenda e deixa de bloquear este dia.
+						{proposalIdFromDescription(eventToDelete?.description) !== null &&
+							" A proposta dele volta a aparecer como pré-reserva."}{" "}
+						Essa ação não pode ser desfeita.
+					</>
+				}
+				confirmLabel="Excluir evento"
+				onConfirm={async () => {
+					if (eventToDelete) await onDelete(eventToDelete.id);
+				}}
+			/>
 		</div>
 	);
 };
