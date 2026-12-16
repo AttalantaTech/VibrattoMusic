@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayTone, eventTone } from "../agendaColors";
+import { dayTone, eventTone, proposalAlert } from "../agendaColors";
 import {
 	proposalIdFromDescription,
 	reservationDescription,
@@ -38,5 +38,23 @@ describe("agenda event → proposal link", () => {
 		expect(proposalIdFromDescription("Ensaio geral")).toBeNull();
 		expect(proposalIdFromDescription("")).toBeNull();
 		expect(proposalIdFromDescription(undefined)).toBeNull();
+	});
+});
+
+// What the band should notice on the calendar without opening the event
+describe("proposal alert on an agenda event", () => {
+	it("waiting for the down payment", () => {
+		expect(proposalAlert("AguardandoPagamento")).toBe("payment");
+	});
+
+	it("cancelled or expired while the date is still blocked", () => {
+		expect(proposalAlert("Cancelada")).toBe("lost");
+		expect(proposalAlert("Vencida")).toBe("lost");
+	});
+
+	it("nothing for a proposal on track or an event without one", () => {
+		expect(proposalAlert("Aceita")).toBeNull();
+		expect(proposalAlert("ContratacaoConcluida")).toBeNull();
+		expect(proposalAlert(undefined)).toBeNull();
 	});
 });

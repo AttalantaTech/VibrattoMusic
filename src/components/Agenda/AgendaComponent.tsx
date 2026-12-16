@@ -7,13 +7,15 @@ import { mapAgendaEventToFormData } from "@/utils/mapAgendaEventToFormData";
 import type { CommitmentAPI, MusicalProductSchedule } from "@/api/types";
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { CalendarClock } from "lucide-react";
+import { CalendarClock, Eye } from "lucide-react";
 import { musicalProductService } from "@/api";
 import { Button } from "@/components/ui/Button/Button";
 import { usePreReservationReminders } from "@/hooks/useDismissedPreReservations";
 import type { PreReservation } from "@/hooks/usePreReservations";
 import { reservationDescription } from "@/utils/agendaProposalLink";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog/ConfirmDialog";
+import { useAgendaProposals } from "@/hooks/useAgendaProposals";
+import { ProposalViewer } from "@/components/BandProfile/Proposals/components/ProposalViewer";
 import { proposalStatusLabel } from "@/components/BandProfile/Proposals/components/ProposalStatusCard/types";
 import { EventModal } from "../BandProfile/Agenda/EventModal/EventModal";
 import { toast } from "sonner";
@@ -55,6 +57,16 @@ export const AgendaComponent = () => {
 		remove: removeReservation,
 		restoreAll: restoreReservations,
 	} = usePreReservationReminders(activeProduct?.id);
+	// The proposal behind each event: its status on the calendar and the
+	// "Visualizar evento" button
+	const { proposalOf } = useAgendaProposals(activeProduct?.id);
+	const [viewingProposalId, setViewingProposalId] = useState<number | null>(
+		null
+	);
+	const closeProposal = useCallback(() => {
+		setViewingProposalId(null);
+	}, []);
+
 	// "Excluir" asks first: it used to remove the reminder at once
 	const [reservationToRemove, setReservationToRemove] =
 		useState<PreReservation | null>(null);
@@ -384,7 +396,19 @@ export const AgendaComponent = () => {
 												{proposalStatusLabel(reservation.proposal.status.nome)}
 											</p>
 										</div>
-										<div className="flex shrink-0 gap-2">
+										<div className="flex shrink-0 flex-wrap gap-2">
+											{/* See the proposal before blocking the date (16/12) */}
+											<Button
+												size="sm"
+												variant="transparent"
+												className="w-full gap-1 border border-gray-300 sm:w-auto"
+												onClick={() => {
+													setViewingProposalId(reservation.proposal.id);
+												}}
+											>
+												<Eye size={16} />
+												Ver proposta
+											</Button>
 											<Button
 												size="sm"
 												variant="secondary"
@@ -460,6 +484,7 @@ export const AgendaComponent = () => {
 							agendaData={agendaData}
 							eventsAgendaFormat={events}
 							preReservations={preReservations}
+							proposalOf={proposalOf}
 						/>
 					</div>
 				</div>
@@ -480,6 +505,17 @@ export const AgendaComponent = () => {
 				initialDate={selectedDate}
 				currentEvent={currentEvent}
 				setCurrentEvent={setCurrentEvent}
+				proposalOf={proposalOf}
+				onViewEvent={setViewingProposalId}
+			/>
+
+			{/* "Visualizar evento": the proposal over the agenda, on its
+			    progress (signatures, down payment), as the band (seller) */}
+			<ProposalViewer
+				proposalId={viewingProposalId}
+				initialView="progress"
+				isSeller
+				onClose={closeProposal}
 			/>
 
 			<ConfirmDialog
