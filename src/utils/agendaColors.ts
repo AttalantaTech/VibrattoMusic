@@ -38,6 +38,23 @@ export const TONE_LABEL: Record<AgendaTone, string> = {
 	preReservation: "Pré-reserva",
 };
 
+/**
+ * What the professional should notice on an event booked from a proposal,
+ * without opening it (Felipe, 10/12: "esse aqui não pagou, vou cobrar ou
+ * tirar da agenda"):
+ * - payment: signed, the down payment hasn't arrived
+ * - lost: the proposal was cancelled or expired, the date is still blocked
+ */
+export type ProposalAlert = "payment" | "lost";
+
+export const proposalAlert = (
+	status: string | undefined
+): ProposalAlert | null => {
+	if (status === "AguardandoPagamento") return "payment";
+	if (status === "Cancelada" || status === "Vencida") return "lost";
+	return null;
+};
+
 /** The day's dot follows its most restrictive event */
 export const dayTone = (
 	events: Array<{ availabilityOtherEvents: boolean }>

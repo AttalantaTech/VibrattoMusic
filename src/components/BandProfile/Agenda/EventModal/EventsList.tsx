@@ -1,4 +1,4 @@
-import { Edit, Trash2, AlertCircleIcon } from "lucide-react";
+import { Edit, Trash2, AlertCircleIcon, Eye } from "lucide-react";
 import { Button } from "../../../ui/Button/Button";
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog/ConfirmDialog";
@@ -11,6 +11,8 @@ import { sortByDate } from "@/utils/sortByDate";
 import { didPassMidnight } from "../utils";
 import { TONE_CARD, TONE_LABEL, eventTone } from "@/utils/agendaColors";
 import { proposalIdFromDescription } from "@/utils/agendaProposalLink";
+import { ProposalStatusCard } from "@/components/BandProfile/Proposals/components/ProposalStatusCard";
+import type { ProposalResponse } from "@/api/types";
 
 interface EventsListProps {
 	date: Date;
@@ -19,6 +21,10 @@ interface EventsListProps {
 	onCreate: () => void;
 	onDelete: (eventId: number) => Promise<void>;
 	onClose: () => void;
+	/** The proposal an event was booked from, for its status */
+	proposalOf?: (event: AgendaEvent) => ProposalResponse | undefined;
+	/** Opens the proposal over the agenda ("Visualizar evento") */
+	onViewEvent?: (proposalId: number) => void;
 }
 export const EventsList = ({
 	date,
@@ -27,6 +33,8 @@ export const EventsList = ({
 	onCreate,
 	onDelete,
 	onClose,
+	proposalOf,
+	onViewEvent,
 }: EventsListProps) => {
 	const formatDate = (date: Date) => {
 		return format(date, "dd/MM/yyyy", { locale: ptBR });
@@ -114,6 +122,33 @@ export const EventsList = ({
 													</span>
 												</div>
 											)}
+
+										{/* Booked from a proposal: its status and a way to it,
+										    without leaving the agenda (10/12 meeting) */}
+										{proposalIdFromDescription(event.description) !== null && (
+											<div className="mt-3 flex flex-wrap items-center gap-2">
+												{proposalOf?.(event) && (
+													<ProposalStatusCard
+														name={proposalOf(event)?.status.nome ?? ""}
+													/>
+												)}
+												{onViewEvent && (
+													<button
+														type="button"
+														className="flex items-center gap-1 rounded-md border border-current bg-white/70 px-2 py-0.5 text-xs font-semibold hover:bg-white"
+														onClick={() => {
+															const id = proposalIdFromDescription(
+																event.description
+															);
+															if (id !== null) onViewEvent(id);
+														}}
+													>
+														<Eye size={14} />
+														Visualizar evento
+													</button>
+												)}
+											</div>
+										)}
 									</div>
 
 									<div className="flex gap-4">

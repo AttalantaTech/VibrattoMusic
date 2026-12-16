@@ -14,6 +14,8 @@ import { usePreReservationReminders } from "@/hooks/useDismissedPreReservations"
 import type { PreReservation } from "@/hooks/usePreReservations";
 import { reservationDescription } from "@/utils/agendaProposalLink";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog/ConfirmDialog";
+import { useAgendaProposals } from "@/hooks/useAgendaProposals";
+import { ProposalViewer } from "@/components/BandProfile/Proposals/components/ProposalViewer";
 import { proposalStatusLabel } from "@/components/BandProfile/Proposals/components/ProposalStatusCard/types";
 import { EventModal } from "../BandProfile/Agenda/EventModal/EventModal";
 import { toast } from "sonner";
@@ -55,6 +57,16 @@ export const AgendaComponent = () => {
 		remove: removeReservation,
 		restoreAll: restoreReservations,
 	} = usePreReservationReminders(activeProduct?.id);
+	// The proposal behind each event: its status on the calendar and the
+	// "Visualizar evento" button
+	const { proposalOf } = useAgendaProposals(activeProduct?.id);
+	const [viewingProposalId, setViewingProposalId] = useState<number | null>(
+		null
+	);
+	const closeProposal = useCallback(() => {
+		setViewingProposalId(null);
+	}, []);
+
 	// "Excluir" asks first: it used to remove the reminder at once
 	const [reservationToRemove, setReservationToRemove] =
 		useState<PreReservation | null>(null);
@@ -460,6 +472,7 @@ export const AgendaComponent = () => {
 							agendaData={agendaData}
 							eventsAgendaFormat={events}
 							preReservations={preReservations}
+							proposalOf={proposalOf}
 						/>
 					</div>
 				</div>
@@ -480,6 +493,17 @@ export const AgendaComponent = () => {
 				initialDate={selectedDate}
 				currentEvent={currentEvent}
 				setCurrentEvent={setCurrentEvent}
+				proposalOf={proposalOf}
+				onViewEvent={setViewingProposalId}
+			/>
+
+			{/* "Visualizar evento": the proposal over the agenda, on its
+			    progress (signatures, down payment), as the band (seller) */}
+			<ProposalViewer
+				proposalId={viewingProposalId}
+				initialView="progress"
+				isSeller
+				onClose={closeProposal}
 			/>
 
 			<ConfirmDialog

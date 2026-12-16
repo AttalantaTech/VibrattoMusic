@@ -14,7 +14,12 @@ import {
 	startOfDay,
 } from "date-fns";
 import { ptBR } from "date-fns/locale/pt-BR";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import {
+	ChevronLeft,
+	ChevronRight,
+	DollarSign,
+	TriangleAlert,
+} from "lucide-react";
 import type { AgendaEvent } from "../BandProfile/Agenda";
 import { sortByDate } from "@/utils/sortByDate";
 import type { AgendaDateStatus, ScheduleApiResponse } from "@/api/types";
@@ -27,7 +32,10 @@ import {
 	TONE_LABEL,
 	dayTone,
 	eventTone,
+	proposalAlert,
 } from "@/utils/agendaColors";
+import type { ProposalResponse } from "@/api/types";
+import { proposalStatusLabel } from "@/components/BandProfile/Proposals/components/ProposalStatusCard/types";
 
 interface CalendarProps {
 	onSelectDate: (date: Date) => void;
@@ -38,6 +46,9 @@ interface CalendarProps {
 	agendaData?: Array<ScheduleApiResponse>;
 	/** Days promised by accepted proposals, not yet blocked by an event */
 	preReservations?: Array<PreReservation>;
+	/** The proposal an event was booked from: flags a payment due or a lost
+	 *  proposal on its label */
+	proposalOf?: (event: AgendaEvent) => ProposalResponse | undefined;
 }
 
 // Promised to a client (accepted proposal) but not blocked yet: blue, apart
@@ -52,6 +63,7 @@ export const CalendarCustom = ({
 	setCurrentMonth,
 	agendaData = [],
 	preReservations = [],
+	proposalOf,
 }: CalendarProps) => {
 	const nextMonth = () => {
 		setCurrentMonth(addMonths(currentMonth, 1));
@@ -294,17 +306,38 @@ export const CalendarCustom = ({
 											startTimeB: b.startTime ?? "",
 										});
 									})
-									.map((event) => (
-										<div
-											key={event.id}
-											title={
-												TONE_LABEL[eventTone(event.availabilityOtherEvents)]
-											}
-											className={`mb-1 truncate rounded px-1 py-0.5 text-[10px] ${TONE_CHIP[eventTone(event.availabilityOtherEvents)]}`}
-										>
-											{event.title}
-										</div>
-									))}
+									.map((event) => {
+										const status = proposalOf?.(event)?.status.nome;
+										const alert = proposalAlert(status);
+										return (
+											<div
+												key={event.id}
+												title={[
+													TONE_LABEL[eventTone(event.availabilityOtherEvents)],
+													status && proposalStatusLabel(status),
+												]
+													.filter(Boolean)
+													.join(" · ")}
+												className={`mb-1 flex items-center gap-0.5 rounded px-1 py-0.5 text-[10px] ${TONE_CHIP[eventTone(event.availabilityOtherEvents)]} ${alert === "lost" ? "line-through" : ""}`}
+											>
+												{alert === "payment" && (
+													<DollarSign
+														size={10}
+														className="shrink-0"
+														aria-label="Aguardando pagamento"
+													/>
+												)}
+												{alert === "lost" && (
+													<TriangleAlert
+														size={10}
+														className="shrink-0"
+														aria-label={proposalStatusLabel(status ?? "")}
+													/>
+												)}
+												<span className="truncate">{event.title}</span>
+											</div>
+										);
+									})}
 						</div>
 					</div>
 				);

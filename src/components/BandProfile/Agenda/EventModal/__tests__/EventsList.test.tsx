@@ -8,6 +8,7 @@ import {
 } from "@testing-library/react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import type { AgendaEvent } from "../../types";
+import type { ProposalResponse } from "@/api/types";
 import { EventsList } from "../EventsList";
 
 const event = (id: number, title: string, description = ""): AgendaEvent => ({
@@ -20,7 +21,14 @@ const event = (id: number, title: string, description = ""): AgendaEvent => ({
 	availabilityOtherEvents: false,
 });
 
-const renderList = (events: Array<AgendaEvent>, onDelete = vi.fn()) => {
+const renderList = (
+	events: Array<AgendaEvent>,
+	onDelete = vi.fn(),
+	extra: {
+		proposalOf?: (event: AgendaEvent) => ProposalResponse | undefined;
+		onViewEvent?: (proposalId: number) => void;
+	} = {}
+) => {
 	render(
 		<Dialog open>
 			<DialogContent>
@@ -31,6 +39,7 @@ const renderList = (events: Array<AgendaEvent>, onDelete = vi.fn()) => {
 					onCreate={vi.fn()}
 					onDelete={onDelete}
 					onClose={vi.fn()}
+					{...extra}
 				/>
 			</DialogContent>
 		</Dialog>
@@ -82,5 +91,48 @@ describe("deleting an agenda event", () => {
 		fireEvent.click(screen.getByLabelText("Excluir o evento Aniversário"));
 
 		expect(screen.getByText(/volta a aparecer como pré-reserva/)).toBeTruthy();
+	});
+});
+
+const proposal = (id: number, status: string) =>
+	({ id, status: { id: 1, nome: status } }) as unknown as ProposalResponse;
+
+// "Visualizar evento" and the proposal's status on the event (10/12 meeting)
+describe("event booked from a proposal", () => {
+	it("shows the proposal's status and opens it", () => {
+		const onViewEvent = vi.fn();
+		renderList(
+			[event(1, "Aniversário", "Reserva da proposta nº 50")],
+			vi.fn(),
+			{
+				proposalOf: () => proposal(50, "AguardandoPagamento"),
+				onViewEvent,
+			}
+		);
+
+		expect(screen.getByText("Aguardando Pagamento")).toBeTruthy();
+		fireEvent.click(screen.getByText("Visualizar evento"));
+		expect(onViewEvent).toHaveBeenCalledWith(50);
+	});
+
+	it("opens it even before its status has loaded", () => {
+		const onViewEvent = vi.fn();
+		renderList(
+			[event(1, "Aniversário", "Reserva da proposta nº 50")],
+			vi.fn(),
+			{ proposalOf: () => undefined, onViewEvent }
+		);
+
+		fireEvent.click(screen.getByText("Visualizar evento"));
+		expect(onViewEvent).toHaveBeenCalledWith(50);
+	});
+
+	it("an event of its own (no proposal) has neither", () => {
+		renderList([event(1, "Ensaio")], vi.fn(), {
+			proposalOf: () => undefined,
+			onViewEvent: vi.fn(),
+		});
+
+		expect(screen.queryByText("Visualizar evento")).toBeNull();
 	});
 });
