@@ -19,7 +19,6 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { AgendaDateStatus, ScheduleApiResponse } from "@/api/types";
 import { formatInTimeZone, toZonedTime } from "date-fns-tz";
 import { TIME_ZONE } from "@/utils";
-import { Popover } from "../ui/Popover/Popover";
 
 interface DatePickerProps {
 	onSelectDate: (value: Date | null) => void;
@@ -44,6 +43,8 @@ export function DatePicker({
 	events = [],
 }: DatePickerProps) {
 	const [selectedDate, setSelectedDate] = useState<Date | null>(null);
+	// Blocked day the client clicked: explained below the calendar
+	const [blockedDate, setBlockedDate] = useState<Date | null>(null);
 
 	const statusOn = (date: Date): AgendaDateStatus | undefined => {
 		const formattedDate = format(date, "dd/MM/yyyy");
@@ -54,6 +55,8 @@ export function DatePicker({
 	};
 
 	const handleSelectedDate = (date: Date | null) => {
+		setBlockedDate(null);
+
 		if (!date) {
 			onSelectDate(null);
 			setSelectedDate(null);
@@ -73,6 +76,7 @@ export function DatePicker({
 		// green selection covered its red, so the client saw it as free
 		if (statusOn(date) === "Ocupado") {
 			setSelectedDate(null);
+			setBlockedDate(date);
 			onSelectDate(null);
 
 			return;
@@ -231,32 +235,25 @@ export function DatePicker({
 						toBR(selectedDate as Date)
 					);
 
+					// No tooltip on click: it opened over the week above (16/12).
+					// The legend and the line below the calendar explain the colors
 					days.push(
-						<Popover
-							key={formatInTimeZone(cloneDay, TIME_ZONE, "yyyy-MM-dd")}
-							content={
-								!isBefore(toBR(cloneDay), toBR(currentDate)) &&
-								eventForDay?.status
-									? dateStatusLegend(eventForDay?.status || "Livre")
-									: ""
-							}
-							disabled={isBefore(toBR(cloneDay), toBR(currentDate))}
-							trigger={
-								<div
-									onClick={() => {
-										if (!validityPeriodMonth) return;
+						<div key={formatInTimeZone(cloneDay, TIME_ZONE, "yyyy-MM-dd")}>
+							<div
+								onClick={() => {
+									if (!validityPeriodMonth) return;
 
-										if (!isBefore(toBR(cloneDay), toBR(currentDate))) {
-											handleSelectedDate(cloneDay);
-										} else {
-											handleSelectedDate(null);
-										}
-									}}
-									// The selection is only a ring, so the day keeps its
-									// status color underneath
-									// (one text color and one cursor only: Tailwind picks
-									// between two by stylesheet order, not class order)
-									className={`h-10 w-10 flex items-center justify-center rounded-full
+									if (!isBefore(toBR(cloneDay), toBR(currentDate))) {
+										handleSelectedDate(cloneDay);
+									} else {
+										handleSelectedDate(null);
+									}
+								}}
+								// The selection is only a ring, so the day keeps its
+								// status color underneath
+								// (one text color and one cursor only: Tailwind picks
+								// between two by stylesheet order, not class order)
+								className={`mx-auto h-9 w-9 flex items-center justify-center rounded-full text-sm
 										${
 											statusStyle ||
 											(validityPeriodMonth
@@ -265,13 +262,12 @@ export function DatePicker({
 										}
 										${statusStyle && !statusStyle.includes("cursor-") ? "cursor-pointer" : ""}
 										${isToday(cloneDay) && !statusStyle ? "border-2 border-primary-500" : ""}
-										${isSelected ? "ring-2 ring-gray-900 ring-offset-2" : ""}
+										${isSelected ? "ring-2 ring-gray-900 ring-offset-1" : ""}
 									`}
-								>
-									{formatInTimeZone(cloneDay, TIME_ZONE, "d")}
-								</div>
-							}
-						/>
+							>
+								{formatInTimeZone(cloneDay, TIME_ZONE, "d")}
+							</div>
+						</div>
 					);
 
 					day = addDays(day, 1);
@@ -287,7 +283,15 @@ export function DatePicker({
 			}
 		}
 
-		return <div className="mb-6">{rows}</div>;
+		// Space between the weeks: the colored days and the selection ring
+		// touched the rows above and below (Danilo, 16/12)
+		return (
+			<div
+				className={mode === "check-availability" ? "mb-6 space-y-2" : "mb-6"}
+			>
+				{rows}
+			</div>
+		);
 	};
 
 	return (
@@ -309,6 +313,21 @@ export function DatePicker({
 							)
 						)}
 					</div>
+				)}
+				{mode === "check-availability" && (selectedDate || blockedDate) && (
+					<p
+						aria-live="polite"
+						className={`mt-3 text-center text-sm ${blockedDate ? "text-[#B42318]" : "text-gray-700"}`}
+					>
+						{blockedDate
+							? `${format(blockedDate, "dd/MM")} está indisponível. Escolha outra data.`
+							: selectedDate &&
+								`${format(selectedDate, "dd/MM")} · ${dateStatusLegend(statusOn(selectedDate) ?? "Livre")}${
+									statusOn(selectedDate) === "OcupadoComEspaco"
+										? ": a banda já tem outro evento nesse dia"
+										: ""
+								}`}
+					</p>
 				)}
 			</div>
 		</div>

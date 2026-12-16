@@ -60,8 +60,9 @@ export const useCheckAvailabilitySubmit = ({
 				String(formData.dataEvento || "").trim(),
 				String(formData.horaInicio || "").trim()
 			),
-			// Always asked: the band needs it to quote
-			duracao: formData.duracao || null,
+			// Not asked on the availability check: the band sets it in the
+			// proposal
+			duracao: null,
 			// Optional: sent only when the contractor filled it in
 			horaInicio: formData.horaInicio.trim()
 				? ensureHHMMSS(formData.horaInicio.trim())
@@ -99,7 +100,6 @@ export const useCheckAvailabilitySubmit = ({
 					startTime: formData.horaInicio.trim()
 						? formatTime(formData.horaInicio)
 						: null,
-					duration: formData.duracao ? String(formData.duracao) : null,
 					location: formData.local,
 				},
 				errorMessage: "Erro ao enviar solicitação orçamento",
