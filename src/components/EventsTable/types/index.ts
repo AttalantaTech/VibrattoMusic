@@ -50,6 +50,8 @@ export type EventsTableSaleRow = {
 	onConfirmDownPayment?: (proposalId: string) => void;
 	/** The band sees the rating the event got (absent: not rated) */
 	rating?: RowRating;
+	/** The event can be rated and the contractor hasn't rated it yet */
+	awaitingRating?: boolean;
 };
 
 export type EventsTableBudgetsRow = {

@@ -1,10 +1,12 @@
 import { useMemo, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import {
 	AlertTriangle,
 	ArrowLeft,
 	CalendarX,
+	FolderOpen,
 	Plus,
 	ListChecks,
 	Loader2,
@@ -50,6 +52,7 @@ export const ChecklistTab = () => {
 	const profileId = activeProduct?.id;
 	const { events: agendaEvents, isLoading } = useChecklistEvents(profileId);
 
+	const navigate = useNavigate();
 	const byProfile = useChecklistStore((state) => state.byProfile);
 	const saveManualEvent = useChecklistStore((state) => state.saveManualEvent);
 	const removeManualEvent = useChecklistStore(
@@ -273,16 +276,42 @@ export const ChecklistTab = () => {
 					>
 						{selected ? (
 							<>
-								<button
-									type="button"
-									className="mb-4 inline-flex items-center gap-1 text-sm text-gray-600 hover:text-primary-600 lg:hidden"
-									onClick={() => {
-										setSelectedKey(null);
-									}}
+								<div
+									className={`mb-4 flex flex-wrap items-center justify-between gap-2 ${
+										selected.event.proposal ? "" : "lg:hidden"
+									}`}
 								>
-									<ArrowLeft className="h-4 w-4" aria-hidden="true" />
-									Todos os eventos
-								</button>
+									<button
+										type="button"
+										className="inline-flex items-center gap-1 text-sm text-gray-600 hover:text-primary-600 lg:hidden"
+										onClick={() => {
+											setSelectedKey(null);
+										}}
+									>
+										<ArrowLeft className="h-4 w-4" aria-hidden="true" />
+										Todos os eventos
+									</button>
+									{/* A Vibratto show has its own page (contract, rating): the
+									    same checklist is there too */}
+									{selected.event.proposal ? (
+										<button
+											type="button"
+											className="inline-flex items-center gap-1 text-sm font-medium text-primary-600 hover:underline lg:ml-auto"
+											onClick={() => {
+												void navigate({
+													to: "/band/me",
+													search: {
+														tab: "events",
+														evento: selected.event.proposal?.id,
+													},
+												});
+											}}
+										>
+											<FolderOpen className="h-4 w-4" aria-hidden="true" />
+											Abrir página do evento
+										</button>
+									) : null}
+								</div>
 								<EventChecklistPanel
 									key={selected.event.key}
 									event={selected.event}

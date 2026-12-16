@@ -41,6 +41,13 @@ import {
 	type MonthKey,
 } from "./monthGroups";
 import { SHOW_STATUSES, monthSummary, showDateOf } from "./showEvents";
+import { RatingDialog } from "@/features/EventRating/components/RatingDialog";
+import { RatingStatusPill } from "@/features/EventRating/components/RatingStatusPill";
+import {
+	canRateEvent,
+	type EventRating,
+} from "@/features/EventRating/utils/ratingDemo";
+import { useRatingsReceived } from "@/hooks/useEventRatings";
 
 const columnHelper = createColumnHelper<ProposalResponse>();
 
@@ -74,6 +81,14 @@ export const EventsTab = () => {
 	const [toConfirmPayment, setToConfirmPayment] =
 		useState<ProposalResponse | null>(null);
 	const [shareId, setShareId] = useState<string | null>(null);
+	const [shownRating, setShownRating] = useState<{
+		proposal: ProposalResponse;
+		rating: EventRating;
+	} | null>(null);
+
+	// Rated or still waiting: the same mark as on Vendas (demonstration: rated
+	// in this browser)
+	const { data: ratingsReceived } = useRatingsReceived(activeProduct?.id);
 
 	const {
 		data: proposals,
@@ -105,6 +120,25 @@ export const EventsTab = () => {
 		[proposals?.data, month]
 	);
 	const summary = useMemo(() => monthSummary(shows), [shows]);
+
+	const ratingPillOf = useCallback(
+		(show: ProposalResponse) => {
+			if (!canRateEvent(show)) return null;
+			const rating = ratingsReceived?.[show.identificadorUnico];
+			return rating ? (
+				<RatingStatusPill
+					status="rated"
+					given={rating.nota}
+					onOpen={() => {
+						setShownRating({ proposal: show, rating });
+					}}
+				/>
+			) : (
+				<RatingStatusPill status="awaiting" />
+			);
+		},
+		[ratingsReceived]
+	);
 
 	const columns = useMemo(
 		() => [
@@ -147,6 +181,7 @@ export const EventsTab = () => {
 								<span className="truncate text-gray-500" title={details}>
 									{details || "-"}
 								</span>
+								{ratingPillOf(show)}
 							</div>
 						</div>
 					);
@@ -222,7 +257,7 @@ export const EventsTab = () => {
 				},
 			}),
 		],
-		[openEvent]
+		[openEvent, ratingPillOf]
 	);
 
 	if (evento) {
@@ -305,6 +340,13 @@ export const EventsTab = () => {
 			/>
 
 			{/* The link opens the proposal PDF without login */}
+			<RatingDialog
+				rated={shownRating}
+				onClose={() => {
+					setShownRating(null);
+				}}
+			/>
+
 			<ShareLink
 				open={!!shareId}
 				onOpenChange={(open) => {

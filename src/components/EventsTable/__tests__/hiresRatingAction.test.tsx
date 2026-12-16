@@ -61,13 +61,20 @@ describe("Contratações: which event waits for a rating", () => {
 		expect(onOpen).toHaveBeenCalled();
 	});
 
-	it("no mark once rated, nor when it can't be rated", () => {
+	it("an event already rated shows its score, and the mark opens it", () => {
+		const onOpen = vi.fn();
 		render(
-			<EventsTable
-				mode="hires"
-				dataProposals={[row({ given: 4, onOpen: vi.fn() }), row()]}
-			/>
+			<EventsTable mode="hires" dataProposals={[row({ given: 4, onOpen })]} />
 		);
 		expect(screen.queryByText("Avalie este evento")).toBeNull();
+
+		fireEvent.click(screen.getAllByLabelText("Ver avaliação: 4 de 5")[0]!);
+		expect(onOpen).toHaveBeenCalled();
+	});
+
+	it("no mark when the event can't be rated", () => {
+		render(<EventsTable mode="hires" dataProposals={[row()]} />);
+		expect(screen.queryByText("Avalie este evento")).toBeNull();
+		expect(screen.queryByText(/Avaliado/)).toBeNull();
 	});
 });

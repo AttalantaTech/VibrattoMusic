@@ -18,8 +18,8 @@ import { Button } from "@/components/ui/Button/Button";
 import { OnboardingsPedingModal } from "@/components/BandProfile/Account/OnboardingsPedingModal";
 import { useState } from "react";
 import { useMusicalProductStore } from "@/store/musicalProduct/useMusicalProductStore";
-import { ChecklistTab } from "@/components/BandProfile/Checklist/ChecklistTab";
-import { ChecklistBrandingTab } from "@/features/Checklist/components/ChecklistBrandingTab";
+import { ChecklistSection } from "@/components/BandProfile/Checklist/ChecklistSection";
+import { CHECKLIST_TABS } from "@/components/BandProfile/Checklist/checklistTabs";
 import { BandRegistrationProvider } from "@/contexts/BandRegistrationContext";
 import { BandRatingsTab } from "@/features/EventRating/BandRatingsTab";
 import { useEventsToRate } from "@/hooks/useEventsToRate";
@@ -61,19 +61,17 @@ export const BandProfile = () => {
 					subTabs: [
 						{ label: "Vendas", value: "sales" },
 						{ label: "Eventos", value: "events" },
+						// Was a menu of its own; its two parts are tabs inside it
+						{
+							label: "Checklist",
+							value: "checklist",
+							subTabs: CHECKLIST_TABS,
+						},
 						{ label: "Avaliações", value: "ratings" },
 						{ label: "Modelos de Contratos", value: "contracts" },
 					],
 				},
 				{ label: "Contratações", value: "hires", badgeCount: hiresBadge },
-				{
-					label: "Checklist",
-					value: "checklist",
-					subTabs: [
-						{ label: "Meus checklists", value: "checklist" },
-						{ label: "Personalizar PDF", value: "checklist-pdf" },
-					],
-				},
 				{ label: "Ajustes", value: "settings" },
 			]
 		: [
@@ -113,9 +111,13 @@ export const BandProfile = () => {
 			case "ratings":
 				return <BandRatingsTab />;
 			case "checklist":
-				return <ChecklistTab />;
 			case "checklist-pdf":
-				return <ChecklistBrandingTab />;
+				return (
+					<ChecklistSection
+						currentTab={activeMainTab}
+						onChange={setActiveMainTab}
+					/>
+				);
 			case "favorites":
 				return <FavoritesTab />;
 			case "account":

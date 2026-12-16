@@ -39,6 +39,12 @@ const styles = {
 	},
 };
 
+// A sub-item is current when it is the open tab or holds it (Meus shows ›
+// Checklist holds "Meus checklists" and "Personalizar PDF")
+const holds = (tab: Tab, current: string): boolean =>
+	tab.value === current ||
+	!!tab.subTabs?.some((subTab) => holds(subTab, current));
+
 export const TabNavigation = ({
 	tabs,
 	currentTab,
@@ -86,8 +92,8 @@ export const TabNavigation = ({
 			>
 				{tabs.map((tab) => {
 					const isActive = tab.value === currentTab;
-					const currentSubTab = tab.subTabs?.find(
-						(subTab) => subTab.value === currentTab
+					const currentSubTab = tab.subTabs?.find((subTab) =>
+						holds(subTab, currentTab)
 					);
 
 					return (
@@ -140,7 +146,7 @@ export const TabNavigation = ({
 											onChange(subTab.value);
 										}}
 										className={`flex gap-2 items-center m-0.5 p-2 rounded-md hover:bg-gray-200
-										${subTab.value === currentTab && "bg-gray-200"}`}
+										${holds(subTab, currentTab) && "bg-gray-200"}`}
 										key={"subtab" + subTab.value}
 									>
 										<FileText color="gray" size={16} />

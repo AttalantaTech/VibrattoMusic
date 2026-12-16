@@ -289,6 +289,7 @@ export const SalesTab = () => {
 						? handleOpenConfirmPayment
 						: undefined,
 					rating: ratingOf(event),
+					awaitingRating: canRateEvent(event) && !ratingOf(event),
 				};
 			}),
 		[

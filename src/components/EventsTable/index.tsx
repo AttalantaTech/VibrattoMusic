@@ -24,6 +24,7 @@ import { formatDate } from "../../utils/validation";
 import { Button } from "@/components/ui/Button/Button";
 import { hasContract } from "@/components/BandProfile/Proposals/components/ProposalStatusCard/types";
 import { handleCurrencyFormatting } from "@/utils";
+import { RatingStatusPill } from "@/features/EventRating/components/RatingStatusPill";
 
 interface EventsTableProps {
 	dataSales?: EventsTableSaleData;
@@ -49,6 +50,17 @@ const RatingMenuItem = ({ rating }: { rating: RowRating }) => (
 	</MoreOptionsDropdownItem>
 );
 
+const pillOf = (rating: RowRating) =>
+	rating.given ? (
+		<RatingStatusPill
+			status="rated"
+			given={rating.given}
+			onOpen={rating.onOpen}
+		/>
+	) : (
+		<RatingStatusPill status="to-rate" onOpen={rating.onOpen} />
+	);
+
 const columnHelperHires = createColumnHelper<EventsTableHiresRow>();
 const columnsHires = [
 	columnHelperHires.accessor("event", {
@@ -69,17 +81,8 @@ const columnsHires = [
 					<div className="text-gray-500 truncate">
 						{event.subtitle ?? `Criada em ${formatDate(event.date)}`}
 					</div>
-					{/* The event behind the count on "Contratações": still to rate */}
-					{rating && !rating.given ? (
-						<button
-							type="button"
-							className="mt-1 inline-flex w-fit items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800 hover:bg-amber-200"
-							onClick={rating.onOpen}
-						>
-							<Star size={12} aria-hidden="true" />
-							Avalie este evento
-						</button>
-					) : null}
+					{/* Still to rate (behind the count on "Contratações"), or the score given */}
+					{rating ? pillOf(rating) : null}
 				</div>
 			);
 		},
@@ -153,6 +156,7 @@ const columnsSale = [
 		size: 300,
 		cell: (info) => {
 			const event = info.getValue<EventsTableSaleRow["event"]>();
+			const { rating, awaitingRating } = info.row.original;
 			return (
 				<div className="flex flex-col min-w-0 w-full">
 					<div
@@ -165,6 +169,12 @@ const columnsSale = [
 					<div className="text-gray-500 truncate">
 						{event.subtitle ?? `Criada em ${formatDate(event.date)}`}
 					</div>
+					{/* The score the contractor gave, or still waiting for it */}
+					{rating?.given ? (
+						pillOf(rating)
+					) : awaitingRating ? (
+						<RatingStatusPill status="awaiting" />
+					) : null}
 				</div>
 			);
 		},
