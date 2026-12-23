@@ -45,14 +45,18 @@ export interface StatusPayloads {
 
 export type StatusMessageType = keyof StatusPayloads;
 
-/** Security: All text provided by the user undergoes escapeHtml. */
+/**
+ * Security: All text provided by the user undergoes escapeHtml. Every
+ * occurrence (it used to replace only the first of each character, so in
+ * "<b>a</b><i>b</i>" the second tag went through; DOMPurify still cleaned it)
+ */
 const escapeHtml = (value: string): string =>
 	String(value ?? "")
-		.replace("&", "&amp;")
-		.replace("<", "&lt;")
-		.replace(">", "&gt;")
-		.replace('"', "&quot;")
-		.replace("'", "&#39;");
+		.replace(/&/g, "&amp;")
+		.replace(/</g, "&lt;")
+		.replace(/>/g, "&gt;")
+		.replace(/"/g, "&quot;")
+		.replace(/'/g, "&#39;");
 
 /** Only accepts http(s) and relative paths (blocks javascript:, data:, etc.) */
 const safeUrl = (url: string): string =>
