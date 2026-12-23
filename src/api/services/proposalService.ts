@@ -59,8 +59,14 @@ export const proposalService = {
 	 * @param filters - The filter criteria
 	 * @returns Promise with list of proposals
 	 */
+	/**
+	 * Budget requests. Only the ones still without a proposal, unless
+	 * includeAnswered: Enviado: true brings the answered ones too (checked on
+	 * 23/12/2026: 17 requests against the 2 still pending)
+	 */
 	async listBudgets(
-		filters: ProposalFilterRequest
+		filters: ProposalFilterRequest,
+		{ includeAnswered = false }: { includeAnswered?: boolean } = {}
 	): Promise<Array<BudgetResponse>> {
 		// Normalize payload to match API contract: ensure all expected keys are present and never undefined
 		const payload = {
@@ -71,7 +77,7 @@ export const proposalService = {
 			IdProdutoMusical: filters.IdProdutoMusical || null,
 			DataDe: filters.DataDe || null,
 			DataAte: filters.DataAte || null,
-			Enviado: false,
+			Enviado: includeAnswered,
 		};
 
 		const response = await apiClient.post<Array<BudgetResponse>>(

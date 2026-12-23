@@ -14,6 +14,7 @@ import { useBudgetForm } from "../../hooks/useBudgetForm";
 import { useBudgetSubmit } from "../../hooks/useBudgetSubmit";
 import type { CreateProposalForm } from "../../schemas/proposal.schema";
 import { ProposalFormFields } from "../ProposalFormFields";
+import { useRevealInvalidField } from "../../hooks/useRevealInvalidField";
 
 interface SendBudgetToProposalProps {
 	isOpen: boolean;
@@ -71,6 +72,8 @@ export const SendBudgetToProposal = ({
 		standardDescription,
 	});
 
+	const { formRef, onInvalid } = useRevealInvalidField(setExpandedSections);
+
 	const toggleSection = (section: keyof typeof expandedSections) => {
 		setExpandedSections((previous) => ({
 			...previous,
@@ -86,7 +89,7 @@ export const SendBudgetToProposal = ({
 			}}
 		>
 			<DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
-				<form onSubmit={handleSubmit(onSubmit)}>
+				<form ref={formRef} onSubmit={handleSubmit(onSubmit, onInvalid)}>
 					<DialogHeader>
 						<DialogTitle>Criar Nova Proposta</DialogTitle>
 						<DialogDescription>

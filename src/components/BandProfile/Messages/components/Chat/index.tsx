@@ -22,18 +22,30 @@ import { useMusicalProductStore } from "@/store/musicalProduct/useMusicalProduct
 import { MoreOptionsDropdownItem } from "@/components/ui/MoreOptionsDropdownItem";
 import { Dropdown } from "@/components/ui/Dropdown/Dropdown";
 import { BudgetListModal } from "@/components/BandProfile/Budgets/components/BudgetListModal";
+import { budgetProposalFormValues } from "@/components/BandProfile/Budgets/utils/budgetProposalFormValues";
+import { SendBudgetToProposal } from "@/components/BandProfile/Proposals/components/SendBudgetToProposal";
+import type { BudgetResponse } from "@/api/types";
 import {
 	budgetRequestFilters,
 	pendingBadgeLabel,
 } from "@/components/BandProfile/Budgets/utils/budgetRequestFilters";
-import { useFilteredBudgets } from "@/hooks/useProposals";
+import { useFilteredBudgets, useFilteredProposals } from "@/hooks/useProposals";
 import { ProposalViewer } from "@/components/BandProfile/Proposals/components/ProposalViewer";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAnnounceHiringConcluded } from "../../hooks/useAnnounceHiringConcluded";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { BUDGET_REQUEST_TITLE } from "@/features/message/utils/messageTemplates";
 import { isHiringConcludedCard } from "@/features/message/utils/hiringConcluded";
+import {
+	BUDGET_CARD_ACTION_LABEL,
+	type BudgetCardAction,
+	budgetCardAction,
+	findCardBudget,
+	proposalByBudget,
+	isBudgetRequestCard,
+	relabelBudgetCardLink,
+} from "@/features/message/utils/budgetRequestCard";
 import {
 	buildReplyQuote,
 	replyExcerpt,
@@ -49,6 +61,14 @@ export const Chat = () => {
 	const { isProfileComplete } = useProfileStatus();
 
 	const [openBudgetListModal, setOpenBudgetListModal] = useState(false);
+	// Budget request answered straight from its chat card ("Criar proposta")
+	const [budgetToPropose, setBudgetToPropose] = useState<BudgetResponse | null>(
+		null
+	);
+	const budgetProposalForm = useMemo(
+		() => budgetProposalFormValues(budgetToPropose),
+		[budgetToPropose]
+	);
 	// Proposal opened from a card link (null = closed): "Ver proposta" or,
 	// with progress, "Acompanhar contratação"
 	const [previewProposal, setPreviewProposal] = useState<{
@@ -81,15 +101,28 @@ export const Chat = () => {
 		!!selectedConversation &&
 		currentProductId === selectedConversation.produtoMusicalId &&
 		isProfileComplete;
-	const { data: pendingBudgetList } = useFilteredBudgets(
-		budgetRequestFilters({
-			produtoMusicalId: selectedConversation?.produtoMusicalId ?? null,
-			produtoMusicalContratanteId:
-				selectedConversation?.produtoMusicalContratanteId ?? null,
-			contratanteId: selectedConversation?.contratanteId || 0,
-		}),
+	const conversationFilters = budgetRequestFilters({
+		produtoMusicalId: selectedConversation?.produtoMusicalId ?? null,
+		produtoMusicalContratanteId:
+			selectedConversation?.produtoMusicalContratanteId ?? null,
+		contratanteId: selectedConversation?.contratanteId || 0,
+	});
+	const { data: pendingBudgetList } = useFilteredBudgets(conversationFilters, {
+		enabled: canMakeProposals,
+	});
+	// Every request of the conversation and its proposals: a card already
+	// answered opens its own proposal
+	const { data: allBudgetList } = useFilteredBudgets(
+		{ ...conversationFilters, includeAnswered: true },
 		{ enabled: canMakeProposals }
 	);
+	const { data: conversationProposals } = useFilteredProposals({
+		IdProdutoMusical: conversationFilters.IdProdutoMusical,
+		IdContratante: conversationFilters.IdContratante,
+		IdProdutoMusicalContratante:
+			conversationFilters.IdProdutoMusicalContratante,
+		enabled: canMakeProposals,
+	});
 	const pendingBudgets = canMakeProposals
 		? (pendingBudgetList?.pagination.total ?? 0)
 		: 0;
@@ -100,6 +133,34 @@ export const Chat = () => {
 	const isSeller =
 		!!currentProductId &&
 		currentProductId === selectedConversation?.produtoMusicalId;
+
+	// The band answers a budget request from its own card: "Criar proposta"
+	// while it has no proposal, "Ver proposta" (that request's own) once it has
+	const proposalOfBudget = useMemo(
+		() => proposalByBudget(conversationProposals?.data ?? []),
+		[conversationProposals?.data]
+	);
+	const cardAction = (html: string): BudgetCardAction =>
+		// Until the lists arrive, the band picks the request in the list
+		pendingBudgetList && allBudgetList && conversationProposals
+			? budgetCardAction(html, {
+					pending: pendingBudgetList.data,
+					all: allBudgetList.data,
+					proposals: proposalOfBudget,
+				})
+			: { kind: "list" };
+	const budgetCardLabel = (html: string): string =>
+		BUDGET_CARD_ACTION_LABEL[cardAction(html).kind];
+	const showMessage = (message: Message): Message =>
+		isSeller && canMakeProposals && isBudgetRequestCard(message.conteudo)
+			? {
+					...message,
+					conteudo: relabelBudgetCardLink(
+						message.conteudo,
+						budgetCardLabel(message.conteudo)
+					),
+				}
+			: message;
 
 	// Message being answered (the reply goes out with a quote of it)
 	const [replyTo, setReplyTo] = useState<ReplyTarget | null>(null);
@@ -150,6 +211,14 @@ export const Chat = () => {
 		});
 	};
 
+	const flashMessage = (element: HTMLElement) => {
+		element.scrollIntoView({ behavior: "smooth", block: "center" });
+		element.classList.add("bg-primary-100");
+		window.setTimeout(() => {
+			element.classList.remove("bg-primary-100");
+		}, 1500);
+	};
+
 	// The quote on top of a reply jumps to the original and flashes it
 	const jumpToQuotedMessage = (quote: HTMLElement) => {
 		const original = document.querySelector<HTMLElement>(
@@ -159,11 +228,26 @@ export const Chat = () => {
 			toast.info("A mensagem original não está mais nesta conversa.");
 			return;
 		}
-		original.scrollIntoView({ behavior: "smooth", block: "center" });
-		original.classList.add("bg-primary-100");
-		window.setTimeout(() => {
-			original.classList.remove("bg-primary-100");
-		}, 1500);
+		flashMessage(original);
+	};
+
+	// A request picked in the "Solicitações de Orçamentos" list: the chat goes
+	// to its card (the latest one, if the client sent the same request twice)
+	// and opens the proposal form over it
+	const proposeFromList = (budget: BudgetResponse) => {
+		setOpenBudgetListModal(false);
+		const card = [...(messages ?? [])]
+			.reverse()
+			.find(
+				(message) =>
+					isBudgetRequestCard(message.conteudo) &&
+					findCardBudget(message.conteudo, [budget]).budget
+			);
+		const cardElement = card
+			? document.querySelector<HTMLElement>(`[data-message-id="${card.id}"]`)
+			: null;
+		if (cardElement) flashMessage(cardElement);
+		setBudgetToPropose(budget);
 	};
 
 	const handleMessageLinkClick = (event: React.MouseEvent<HTMLDivElement>) => {
@@ -191,7 +275,22 @@ export const Chat = () => {
 		if (isBudgetLink) {
 			event.preventDefault();
 			if (isSeller) {
-				setOpenBudgetListModal(true);
+				// The card's message: by its link or, without one, by its data
+				const messageId = Number(
+					anchor.closest<HTMLElement>("[data-message-id]")?.dataset["messageId"]
+				);
+				const cardHtml =
+					messages?.find((message) => message.id === messageId)?.conteudo ?? "";
+				const action = cardAction(cardHtml);
+				if (action.kind === "create") {
+					setBudgetToPropose(action.budget);
+				} else if (action.kind === "view") {
+					setPreviewProposal({ id: action.proposalId, progress: false });
+				} else if (action.kind === "list") {
+					setOpenBudgetListModal(true);
+				} else {
+					toast.info("Esta solicitação já tem proposta. Acompanhe em Vendas.");
+				}
 			} else {
 				toast.info(
 					"Sua solicitação foi enviada. A proposta aparece aqui quando for criada."
@@ -319,7 +418,8 @@ export const Chat = () => {
 								))}
 						{!isMessagesLoading && !messagesError && (
 							<>
-								{messages?.map((message: Message) => {
+								{messages?.map((received: Message) => {
+									const message = showMessage(received);
 									if (isHiringConcludedCard(message.conteudo)) {
 										return (
 											<SystemNoticeElement key={message.id} message={message} />
@@ -476,7 +576,23 @@ export const Chat = () => {
 					produtoMusicalContratanteId={
 						selectedConversation.produtoMusicalContratanteId
 					}
+					onCreateProposal={proposeFromList}
+				/>
+			)}
+
+			{selectedConversation && (
+				<SendBudgetToProposal
+					isOpen={!!budgetToPropose}
+					budget={budgetProposalForm}
 					conversationId={selectedConversation.id}
+					musicalProductId={selectedConversation.produtoMusicalId}
+					musicalProductContractorId={
+						selectedConversation.produtoMusicalContratanteId
+					}
+					contractorId={selectedConversation.contratanteId || 0}
+					onClose={() => {
+						setBudgetToPropose(null);
+					}}
 				/>
 			)}
 
