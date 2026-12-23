@@ -72,7 +72,7 @@ export const CheckAvailabilityModal = ({
 
 	// The modal stays mounted while closed; only load the schedule when it opens
 	// (opening requires login, so visitors never call the protected endpoint)
-	const { data: agendaData } = useSchedule(
+	const { data: agendaData, isError: isAgendaError } = useSchedule(
 		musicalProduct?.id ?? 0,
 		currentMonth,
 		isOpen
@@ -129,6 +129,7 @@ export const CheckAvailabilityModal = ({
 									}
 								}}
 								events={agendaData}
+								availabilityUnknown={isAgendaError}
 							/>
 						</div>
 

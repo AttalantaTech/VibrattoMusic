@@ -34,7 +34,8 @@ export const useProposalActions = (conversationId?: number | null) => {
 		void queryClient.invalidateQueries({ queryKey: PROPOSAL_QUERY_KEYS.all });
 	};
 
-	const accept = async (proposal: ProposalResponse) => {
+	/** Resolves true once accepted (false: the error was already shown) */
+	const accept = async (proposal: ProposalResponse): Promise<boolean> => {
 		try {
 			setIsLoadingAccept(true);
 			await updateStatusMutation.mutateAsync({
@@ -52,11 +53,13 @@ export const useProposalActions = (conversationId?: number | null) => {
 				errorMessage: "Erro ao enviar solicitação orçamento",
 				payload: {},
 			});
+			return true;
 		} catch (error) {
 			showApiError(
 				error,
 				"Erro ao tentar aceitar a proposta. Tente novamente."
 			);
+			return false;
 		} finally {
 			setIsLoadingAccept(false);
 		}

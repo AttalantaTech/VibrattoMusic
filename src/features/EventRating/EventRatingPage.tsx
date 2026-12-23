@@ -27,7 +27,8 @@ import { showApiError } from "@/utils/showApiError";
 import { cn } from "@/lib/utils/cn";
 import { StarRating } from "./components/StarRating";
 import { RatingSummary } from "./components/RatingSummary";
-import { DemoBanner } from "./components/DemoBanner";
+import { DemoBanner } from "@/components/ui/DemoBanner/DemoBanner";
+import { DEMO_TEXTS } from "@/components/ui/DemoBanner/demoTexts";
 import { eventLabel, formatDay } from "./utils/eventLabel";
 import {
 	COMMENT_MAX,
@@ -171,7 +172,7 @@ export const EventRatingPage = ({
 	return (
 		<MainLayout>
 			<div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-8 sm:px-6">
-				<DemoBanner />
+				<DemoBanner text={DEMO_TEXTS.ratings} />
 
 				{saved ? (
 					<>

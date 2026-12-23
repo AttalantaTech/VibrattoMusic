@@ -7,7 +7,8 @@ import {
 	DialogTitle,
 } from "@/components/ui/dialog";
 import { RatingSummary } from "./RatingSummary";
-import { DemoBanner } from "./DemoBanner";
+import { DemoBanner } from "@/components/ui/DemoBanner/DemoBanner";
+import { DEMO_TEXTS } from "@/components/ui/DemoBanner/demoTexts";
 import type { EventRating } from "../utils/ratingDemo";
 import { eventLabel, raterName } from "../utils/eventLabel";
 
@@ -39,7 +40,7 @@ export const RatingDialog = ({ rated, onClose }: RatingDialogProps) => (
 							O que {raterName(rated.proposal)} respondeu sobre o evento.
 						</DialogDescription>
 					</div>
-					<DemoBanner />
+					<DemoBanner text={DEMO_TEXTS.ratings} />
 					<RatingSummary
 						rating={rated.rating}
 						raterName={raterName(rated.proposal)}

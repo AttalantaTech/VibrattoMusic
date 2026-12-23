@@ -931,6 +931,8 @@ export interface ProposalResponse {
 	dataFim: string;
 	horaInicio: string | null;
 	horaFim: string | null;
+	/** "HH:mm:ss"; older proposals have only horaInicio and horaFim */
+	duracao?: string | null;
 	transporteIncluso: boolean;
 	acomodacaoInclusa: boolean;
 	camarimIncluso: boolean;
@@ -957,6 +959,8 @@ export interface ProposalResponse {
 	dataVencimentoSinalPagamento: string | null;
 	dataVencimentoAceite: string | null;
 	idPropostaGerouContraProposta?: number | null;
+	/** The budget request the proposal answers (null: made without one) */
+	idOrcamento?: number | null;
 	aceitaContraProposta: boolean;
 	status: {
 		id: number;

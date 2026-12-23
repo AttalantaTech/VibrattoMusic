@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button/Button";
 import { canRateEvent } from "../utils/ratingDemo";
 import { useRatingsGiven, useRatingsReceived } from "@/hooks/useEventRatings";
 import { RatingDialog } from "./RatingDialog";
+import { DemoTag } from "@/components/ui/DemoBanner/DemoBanner";
 
 interface RateEventButtonProps {
 	proposal: ProposalResponse;
@@ -57,6 +58,7 @@ export const RateEventButton = ({
 				>
 					<Star className="mr-2 h-4 w-4 text-yellow-500" fill="currentColor" />
 					Ver avaliação · {givenRating.nota}/5
+					<DemoTag className="ml-2" />
 				</Button>
 				<RatingDialog
 					rated={showRating ? { proposal, rating: givenRating } : null}
@@ -85,6 +87,7 @@ export const RateEventButton = ({
 		>
 			<Star className="mr-2 h-4 w-4 text-yellow-500" fill="currentColor" />
 			Avaliado · {givenRating.nota}/5
+			<DemoTag className="ml-2" />
 		</Button>
 	) : (
 		<Button
@@ -94,6 +97,7 @@ export const RateEventButton = ({
 		>
 			<Star className="mr-2 h-4 w-4" />
 			Avaliação do evento
+			<DemoTag className="ml-2" />
 		</Button>
 	);
 };

@@ -43,6 +43,8 @@ import {
 	type ChecklistEvent,
 	type ManualEvent,
 } from "@/features/Checklist/types";
+import { DemoBanner } from "@/components/ui/DemoBanner/DemoBanner";
+import { DEMO_TEXTS } from "@/components/ui/DemoBanner/demoTexts";
 
 const shortDate = (date: string) =>
 	format(parseISO(date), "dd/MM · EEE", { locale: ptBR });
@@ -147,10 +149,7 @@ export const ChecklistTab = () => {
 				</div>
 			</div>
 
-			<p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-				Versão de demonstração: as marcações e o seu modelo ficam salvos só
-				neste navegador até o servidor passar a guardá-los.
-			</p>
+			<DemoBanner text={DEMO_TEXTS.checklist} />
 
 			{dueSoon.length > 0 && (
 				<div

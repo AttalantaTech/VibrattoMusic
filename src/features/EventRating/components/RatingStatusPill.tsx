@@ -1,4 +1,5 @@
 import { Clock, Star } from "lucide-react";
+import { DemoTag } from "@/components/ui/DemoBanner/DemoBanner";
 
 type RatingStatusPillProps =
 	/** Rated: shows the score, and opens the rating */
@@ -31,6 +32,7 @@ export const RatingStatusPill = (props: RatingStatusPillProps) => {
 					aria-hidden="true"
 				/>
 				Avaliado · {props.given}/5
+				<DemoTag />
 			</button>
 		);
 	}
@@ -44,6 +46,7 @@ export const RatingStatusPill = (props: RatingStatusPillProps) => {
 			>
 				<Star size={12} aria-hidden="true" />
 				Avalie este evento
+				<DemoTag />
 			</button>
 		);
 	}
@@ -55,6 +58,7 @@ export const RatingStatusPill = (props: RatingStatusPillProps) => {
 		>
 			<Clock size={12} aria-hidden="true" />
 			Aguardando avaliação
+			<DemoTag />
 		</span>
 	);
 };

@@ -1,6 +1,7 @@
 import { CheckCircle2, Clock, FileSignature } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import type { ProposalResponse } from "@/api/types";
+import { EMAIL_NOT_FOUND_HELP } from "../../utils/signatureTexts";
 
 interface SignatureProgressProps {
 	proposal: ProposalResponse;
@@ -15,9 +16,6 @@ const PREPARING_STEPS = new Set([
 	"EnvioSignatarios",
 	"EnvioAssinatura",
 ]);
-
-const EMAIL_NOT_FOUND_HELP =
-	"Se não encontrar o e-mail, procure também em Spam, Lixo Eletrônico ou Promoções. Se não chegar em alguns minutos, fale com o nosso suporte.";
 
 const D4SIGN_EMAIL_HELP = `Confira o e-mail da D4Sign para assinar. ${EMAIL_NOT_FOUND_HELP}`;
 
@@ -64,12 +62,11 @@ export const SignatureProgress = ({
 
 	let guidance: string;
 	if (isPending) {
-		// Nothing was sent yet, so it says where the e-mail will come from
-		guidance = `${
-			isContractor
-				? "Ao aceitar esta proposta, você receberá no e-mail cadastrado as orientações para a assinatura do contrato, enviadas pela D4Sign."
-				: "Quando o contratante aceitar esta proposta, as duas partes receberão no e-mail cadastrado as orientações para a assinatura do contrato, enviadas pela D4Sign."
-		} ${EMAIL_NOT_FOUND_HELP}`;
+		// Nothing was sent yet. The contractor sees the contract on accepting
+		// and signs it there (the e-mail instructions are on the contract)
+		guidance = isContractor
+			? "Ao aceitar a proposta, o contrato abre aqui mesmo para você conferir se está tudo certo. O envio para assinatura só acontece depois, quando você clicar em Assinar Contrato."
+			: `Quando o contratante aceitar a proposta e assinar o contrato, as duas partes receberão no e-mail cadastrado as orientações para a assinatura, enviadas pela D4Sign. ${EMAIL_NOT_FOUND_HELP}`;
 	} else if (isPreparing) {
 		guidance =
 			"Preparando o contrato para assinatura. Em instantes cada parte recebe um e-mail da D4Sign com as instruções.";

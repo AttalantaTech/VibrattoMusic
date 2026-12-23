@@ -144,7 +144,7 @@ describe("EventDetails", () => {
 
 		fireEvent.click(screen.getByRole("tab", { name: /Checklist/ }));
 		expect(screen.getByText("Checklist de proposta-12")).toBeInTheDocument();
-		expect(screen.getByText(/Versão de demonstração/)).toBeInTheDocument();
+		expect(screen.getByText(/DEMONSTRAÇÃO/)).toBeInTheDocument();
 		expect(
 			screen.getByRole("tab", { name: /Checklist/ })
 		).not.toHaveTextContent("Em breve");

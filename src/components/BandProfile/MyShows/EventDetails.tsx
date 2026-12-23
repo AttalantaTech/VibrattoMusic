@@ -35,7 +35,8 @@ import { useProposalChecklistEvent } from "@/features/Checklist/hooks/useProposa
 import { useRatingsReceived } from "@/hooks/useEventRatings";
 import { canRateEvent } from "@/features/EventRating/utils/ratingDemo";
 import { RatingSummary } from "@/features/EventRating/components/RatingSummary";
-import { DemoBanner } from "@/features/EventRating/components/DemoBanner";
+import { DemoBanner, DemoTag } from "@/components/ui/DemoBanner/DemoBanner";
+import { DEMO_TEXTS } from "@/components/ui/DemoBanner/demoTexts";
 import { eventLabel, raterName } from "@/features/EventRating/utils/eventLabel";
 
 export type EventTab = "contract" | "checklist" | "finance" | "rating";
@@ -45,12 +46,14 @@ const TABS: Array<{
 	label: string;
 	icon: typeof FileSignature;
 	soon?: boolean;
+	/** Still a demonstration (the data stays in the browser) */
+	demo?: boolean;
 }> = [
 	{ tab: "contract", label: "Contrato", icon: FileSignature },
-	{ tab: "checklist", label: "Checklist", icon: ListChecks },
+	{ tab: "checklist", label: "Checklist", icon: ListChecks, demo: true },
 	{ tab: "finance", label: "Financeiro", icon: Calculator, soon: true },
 	// Only once the show happened (canRateEvent)
-	{ tab: "rating", label: "Avaliação", icon: Star },
+	{ tab: "rating", label: "Avaliação", icon: Star, demo: true },
 ];
 
 /** What a tab not built yet will hold, so Felipe can see the plan in place */
@@ -119,10 +122,7 @@ const ChecklistTab = ({ show }: { show: ProposalResponse }) => {
 
 	return (
 		<div className="flex flex-col gap-4">
-			<p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-				Versão de demonstração: as marcações ficam salvas só neste navegador até
-				o servidor passar a guardá-las.
-			</p>
+			<DemoBanner text={DEMO_TEXTS.checklist} />
 			<div className="rounded-lg border border-gray-200 bg-white p-4 sm:p-5">
 				<EventChecklistPanel event={event} />
 			</div>
@@ -143,7 +143,7 @@ const RatingTab = ({ show }: { show: ProposalResponse }) => {
 
 	return (
 		<div className="flex flex-col gap-4">
-			<DemoBanner />
+			<DemoBanner text={DEMO_TEXTS.ratings} />
 			{rating ? (
 				<RatingSummary
 					rating={rating}
@@ -287,7 +287,7 @@ export const EventDetails = ({ proposalId, onBack }: EventDetailsProps) => {
 			>
 				{TABS.filter(
 					(option) => option.tab !== "rating" || canRateEvent(show)
-				).map(({ tab: value, label, icon: Icon, soon }) => (
+				).map(({ tab: value, label, icon: Icon, soon, demo }) => (
 					<button
 						key={value}
 						type="button"
@@ -305,6 +305,7 @@ export const EventDetails = ({ proposalId, onBack }: EventDetailsProps) => {
 					>
 						<Icon className="h-4 w-4" />
 						{label}
+						{demo ? <DemoTag /> : null}
 						{soon ? (
 							<span className="rounded bg-gray-200 px-1.5 text-[11px] text-gray-600">
 								Em breve

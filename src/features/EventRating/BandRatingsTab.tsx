@@ -8,7 +8,8 @@ import {
 	ErrorState,
 	TableSkeleton,
 } from "@/components/ui/LoadingStates";
-import { DemoBanner } from "./components/DemoBanner";
+import { DemoBanner } from "@/components/ui/DemoBanner/DemoBanner";
+import { DEMO_TEXTS } from "@/components/ui/DemoBanner/demoTexts";
 import { RatingSummary } from "./components/RatingSummary";
 import { StarRating } from "./components/StarRating";
 import { eventLabel, raterName } from "./utils/eventLabel";
@@ -82,7 +83,7 @@ export const BandRatingsTab = () => {
 			</div>
 			<hr className="w-full" />
 
-			<DemoBanner />
+			<DemoBanner text={DEMO_TEXTS.ratings} />
 
 			{isLoading && <TableSkeleton />}
 			{error && !isLoading && (

@@ -7,6 +7,7 @@ import { useMusicalProductStore } from "@/store/musicalProduct/useMusicalProduct
 import { usePreReservationReminders } from "@/hooks/useDismissedPreReservations";
 import { useEventsToRate } from "@/hooks/useEventsToRate";
 import { formatDay } from "@/features/EventRating/utils/eventLabel";
+import { DemoTag } from "@/components/ui/DemoBanner/DemoBanner";
 
 interface Notification {
 	id: string;
@@ -218,7 +219,7 @@ export const NotificationBell = () => {
 											{hire.produtoMusical.nome}
 										</span>
 										<span className="mt-1 block text-xs font-medium text-amber-700">
-											Avalie o evento
+											Avalie o evento <DemoTag />
 										</span>
 									</span>
 								</button>

@@ -376,6 +376,8 @@ export const useFilteredBudgets = (
 		 * their professional profiles (IdContratante alone brings both)
 		 */
 		onlyDirectRequests?: boolean;
+		/** Also the requests that already have a proposal */
+		includeAnswered?: boolean;
 	},
 	options: { enabled?: boolean } = {}
 ) => {
@@ -399,7 +401,11 @@ export const useFilteredBudgets = (
 				Enviado: true,
 			};
 
-			const results = (await proposalService.listBudgets(payload)).filter(
+			const results = (
+				await proposalService.listBudgets(payload, {
+					includeAnswered: filters.includeAnswered ?? false,
+				})
+			).filter(
 				(budget) =>
 					!filters.onlyDirectRequests || !budget.produtoMusicalContratante?.id
 			);

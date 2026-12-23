@@ -2,6 +2,7 @@ import clsx from "clsx";
 import { Dropdown } from "../Dropdown/Dropdown";
 import { ChevronDown, FileText } from "lucide-react";
 import { useEffect, useRef } from "react";
+import { DemoTag } from "../DemoBanner/DemoBanner";
 
 type Tab = {
 	label: string;
@@ -9,6 +10,8 @@ type Tab = {
 	value: string;
 	badgeCount?: number;
 	mobileLabel?: string;
+	/** Marks a demonstration in the submenu */
+	isDemo?: boolean;
 };
 
 interface TabNavigationProps {
@@ -151,6 +154,7 @@ export const TabNavigation = ({
 									>
 										<FileText color="gray" size={16} />
 										{subTab.label}
+										{subTab.isDemo ? <DemoTag /> : null}
 									</button>
 								))}
 						</Dropdown>

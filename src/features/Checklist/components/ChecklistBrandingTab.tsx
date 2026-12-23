@@ -7,6 +7,8 @@ import { shrinkImage } from "@/utils/shrinkImage";
 import type { Branding } from "../types";
 import { COLOR_PRESETS } from "../utils/schedule";
 import { brandingOf, useChecklistStore } from "../hooks/useChecklistStore";
+import { DemoBanner } from "@/components/ui/DemoBanner/DemoBanner";
+import { DEMO_TEXTS } from "@/components/ui/DemoBanner/demoTexts";
 
 const fieldClass =
 	"w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500";
@@ -84,10 +86,7 @@ export const ChecklistBrandingTab = () => {
 				</p>
 			</div>
 
-			<p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-				Versão de demonstração: fica salvo só neste navegador até o servidor
-				passar a guardar.
-			</p>
+			<DemoBanner text={DEMO_TEXTS.checklistPdf} />
 
 			<div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_minmax(0,420px)]">
 				<div className="flex flex-col gap-6">

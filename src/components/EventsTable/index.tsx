@@ -25,6 +25,7 @@ import { Button } from "@/components/ui/Button/Button";
 import { hasContract } from "@/components/BandProfile/Proposals/components/ProposalStatusCard/types";
 import { handleCurrencyFormatting } from "@/utils";
 import { RatingStatusPill } from "@/features/EventRating/components/RatingStatusPill";
+import { DemoTag } from "@/components/ui/DemoBanner/DemoBanner";
 
 interface EventsTableProps {
 	dataSales?: EventsTableSaleData;
@@ -47,6 +48,7 @@ const RatingMenuItem = ({ rating }: { rating: RowRating }) => (
 				? `Ver avaliação (${rating.given}/5)`
 				: "Avaliação do evento"}
 		</p>
+		<DemoTag />
 	</MoreOptionsDropdownItem>
 );
 

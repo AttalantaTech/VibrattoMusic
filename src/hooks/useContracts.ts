@@ -238,3 +238,27 @@ export const useContractPermissions = (identificadorUnico: string) => {
 		staleTime: 5 * 60 * 1000, // 5 minutes
 	});
 };
+
+/**
+ * The band updates clauses of ONE proposal's contract (a clause revision):
+ * the profile's model stays as it is. Everything about contracts is read
+ * again, so the sections and the PDF show the new text
+ */
+export const useUpdateProposalClauses = () => {
+	const queryClient = useQueryClient();
+
+	return useMutation({
+		// The route takes the proposal's number: its identificadorUnico is
+		// refused ("is not valid", checked on 23/12/2026)
+		mutationFn: ({
+			proposalId,
+			sections,
+		}: {
+			proposalId: number;
+			sections: Array<ContractSectionUpdateRequest>;
+		}) => contractService.saveContractSections(proposalId, sections),
+		onSuccess: () => {
+			void queryClient.invalidateQueries({ queryKey: CONTRACT_QUERY_KEYS.all });
+		},
+	});
+};

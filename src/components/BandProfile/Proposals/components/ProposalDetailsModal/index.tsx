@@ -35,6 +35,16 @@ interface ProposalDetailsModalProps {
 	onClose: () => void;
 	onSeeContract: (proposalId: string) => void;
 	onAccept?: (proposalId: number) => Promise<void>;
+	/**
+	 * "Aceitar" shows the contract to be read first (signing it is what
+	 * accepts); without it, "Aceitar" accepts at once, as before
+	 */
+	onReviewContract?: () => void;
+	/**
+	 * Accepted with "Aceitar Proposta", contract not signed yet: it can no
+	 * longer be accepted or rejected (the contract tab signs it)
+	 */
+	isAccepted?: boolean;
 	onReject?: (proposal: ProposalResponse) => void;
 	onCancel?: (proposalId: number | null) => Promise<void>;
 	onPaidSign?: (proposalId: number) => Promise<void>;
@@ -53,6 +63,8 @@ export const ProposalDetailsModal = ({
 	onClose,
 	onSeeContract,
 	onAccept,
+	onReviewContract,
+	isAccepted = false,
 	onPaidSign,
 	onCounterProposal,
 	onReject,
@@ -220,11 +232,25 @@ export const ProposalDetailsModal = ({
 						{/* Band actions when proposal is pending */}
 						{mode === "Contractor" ? (
 							<>
-								{isWaitingForResponse && (
+								{isWaitingForResponse && isAccepted && (
+									<Button
+										className="border-green-600 bg-green-600 disabled:opacity-70 disabled:hover:bg-green-600"
+										disabled
+									>
+										<CheckCircle className="h-4 w-4 mr-2" />
+										Proposta aceita
+									</Button>
+								)}
+
+								{isWaitingForResponse && !isAccepted && (
 									<Button
 										className="bg-green-600 hover:bg-green-700 border-green-600 disabled:hover:bg-green-600 disabled:opacity-50"
 										disabled={isLoadingAccept}
 										onClick={async () => {
+											if (onReviewContract) {
+												onReviewContract();
+												return;
+											}
 											await onAccept?.(proposal.id);
 											onClose();
 										}}
@@ -234,12 +260,12 @@ export const ProposalDetailsModal = ({
 										) : (
 											<CheckCircle className="h-4 w-4 mr-2" />
 										)}
-										Aceitar
+										Aceitar Proposta
 									</Button>
 								)}
 
 								{/* Reject button - available for both contractor and band */}
-								{isWaitingForResponse && (
+								{isWaitingForResponse && !isAccepted && (
 									<Button
 										className="text-red-600 hover:text-white hover:bg-red-500 border-red-300"
 										variant="outline"
