@@ -3,7 +3,6 @@ import { useState } from "react";
 import {
 	DollarSign,
 	Download,
-	FileText,
 	Loader2,
 	PenLine,
 	XCircle,
@@ -11,15 +10,16 @@ import {
 import type { ProposalResponse } from "@/api/types";
 import { Button } from "@/components/ui/Button/Button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { PdfViewer } from "@/components/PdfViewer/PdfViewer";
-import { useContractPDF, useContractSections } from "@/hooks/useContracts";
-import { showApiError } from "@/utils/showApiError";
+import { useContractPDF } from "@/hooks/useContracts";
 import { ProposalStatusCard } from "../ProposalStatusCard";
+import { ContractDocument } from "./ContractDocument";
+import { downloadContract } from "./downloadContract";
 import { SignatureProgress } from "../SignatureProgress";
 import { DownPaymentNotice } from "../DownPaymentNotice";
 import { SignContractNotice } from "../SignContractNotice";
 import { SignContractButton } from "../SignContractButton";
 import { awaitsDownPayment } from "../../utils/proposalRoles";
+import { RateEventButton } from "@/features/EventRating/components/RateEventButton";
 
 interface ContractDetailsModalProps {
 	proposal: ProposalResponse | null;
@@ -64,7 +64,6 @@ export const ContractDetailsModal = ({
 	const identificadorUnico = proposal?.identificadorUnico ?? "";
 	const { data: contractPdfUrl, isLoading: pdfLoading } =
 		useContractPDF(identificadorUnico);
-	const { data: contractSections } = useContractSections(proposal?.id ?? 0);
 	const [downloading, setDownloading] = useState(false);
 
 	if (!proposal) return null;
@@ -79,18 +78,8 @@ export const ContractDetailsModal = ({
 	const handleDownload = () => {
 		if (!contractPdfUrl) return;
 		setDownloading(true);
-		try {
-			const link = document.createElement("a");
-			link.href = contractPdfUrl;
-			link.download = "contrato.pdf";
-			document.body.appendChild(link);
-			link.click();
-			document.body.removeChild(link);
-		} catch (error) {
-			showApiError(error, "Erro ao baixar contrato");
-		} finally {
-			setDownloading(false);
-		}
+		downloadContract(contractPdfUrl);
+		setDownloading(false);
 	};
 
 	return (
@@ -124,39 +113,12 @@ export const ContractDetailsModal = ({
 					)}
 					<DownPaymentNotice proposal={proposal} isContractor={!isSeller} />
 
-					<div className="mt-6 rounded-lg border border-gray-200">
-						{contractSections && contractSections.length > 0 ? (
-							<div className="max-h-[60vh] space-y-4 overflow-y-auto p-4">
-								{contractSections.map((section) => (
-									<div
-										key={section.numero}
-										className="rounded-lg border bg-gray-50 p-4"
-									>
-										<h3 className="mb-2 font-semibold text-gray-900">
-											{section.numero}. {section.titulo}
-										</h3>
-										<pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-gray-700">
-											{section.texto}
-										</pre>
-									</div>
-								))}
-							</div>
-						) : contractPdfUrl ? (
-							<PdfViewer
-								src={`${contractPdfUrl}#toolbar=0`}
-								className="h-[60dvh] w-full border-0 sm:h-[700px]"
-								title="Contrato PDF"
-							/>
-						) : (
-							<div className="py-12 text-center text-gray-500">
-								<FileText className="mx-auto mb-3 h-10 w-10 text-gray-400" />
-								<p>
-									{pdfLoading
-										? "Carregando contrato..."
-										: "O contrato ainda não está disponível."}
-								</p>
-							</div>
-						)}
+					<div className="mt-6">
+						<ContractDocument
+							proposalId={proposal.id}
+							pdfUrl={contractPdfUrl}
+							pdfLoading={pdfLoading}
+						/>
 					</div>
 
 					{/* Actions pinned to the bottom so they stay in view while the
@@ -218,6 +180,11 @@ export const ContractDetailsModal = ({
 							<Download className="mr-2 h-4 w-4" />
 							Baixar Contrato
 						</Button>
+						<RateEventButton
+							proposal={proposal}
+							isContractor={!isSeller}
+							onClose={onClose}
+						/>
 						<Button variant="secondary" onClick={onClose}>
 							Fechar
 						</Button>

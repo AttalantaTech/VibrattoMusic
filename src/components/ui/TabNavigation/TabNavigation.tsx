@@ -2,6 +2,7 @@ import clsx from "clsx";
 import { Dropdown } from "../Dropdown/Dropdown";
 import { ChevronDown, FileText } from "lucide-react";
 import { useEffect, useRef } from "react";
+import { DemoTag } from "../DemoBanner/DemoBanner";
 
 type Tab = {
 	label: string;
@@ -9,6 +10,8 @@ type Tab = {
 	value: string;
 	badgeCount?: number;
 	mobileLabel?: string;
+	/** Marks a demonstration in the submenu */
+	isDemo?: boolean;
 };
 
 interface TabNavigationProps {
@@ -38,6 +41,12 @@ const styles = {
 			"text-gray-700 border-gray-300 hover:border-primary-600 hover:text-primary-600",
 	},
 };
+
+// A sub-item is current when it is the open tab or holds it (Meus shows ›
+// Checklist holds "Meus checklists" and "Personalizar PDF")
+const holds = (tab: Tab, current: string): boolean =>
+	tab.value === current ||
+	!!tab.subTabs?.some((subTab) => holds(subTab, current));
 
 export const TabNavigation = ({
 	tabs,
@@ -86,8 +95,8 @@ export const TabNavigation = ({
 			>
 				{tabs.map((tab) => {
 					const isActive = tab.value === currentTab;
-					const currentSubTab = tab.subTabs?.find(
-						(subTab) => subTab.value === currentTab
+					const currentSubTab = tab.subTabs?.find((subTab) =>
+						holds(subTab, currentTab)
 					);
 
 					return (
@@ -117,13 +126,15 @@ export const TabNavigation = ({
 										}}
 									>
 										{tab.label}
+										{/* Inside the button, on the label's line: outside it the
+										    count fell under the tab, over the underline */}
+										{tab.badgeCount !== undefined && (
+											<span className="ml-1.5 rounded-full bg-gray-100 px-1.5 py-0.5 text-xs font-semibold text-gray-600 sm:ml-2 sm:px-2">
+												{tab.badgeCount}
+											</span>
+										)}
 										{tab.subTabs && <ChevronDown className="ml-1 h-4 w-4" />}
 									</button>
-									{tab.badgeCount !== undefined && (
-										<span className="ml-1 sm:ml-2 text-xs text-gray-600 bg-gray-100 px-1.5 sm:px-2 py-0.5 rounded-full font-semibold">
-											{tab.badgeCount}
-										</span>
-									)}
 									{variant === "underline" && (isActive || currentSubTab) && (
 										<div className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary-600" />
 									)}
@@ -138,11 +149,12 @@ export const TabNavigation = ({
 											onChange(subTab.value);
 										}}
 										className={`flex gap-2 items-center m-0.5 p-2 rounded-md hover:bg-gray-200
-										${subTab.value === currentTab && "bg-gray-200"}`}
+										${holds(subTab, currentTab) && "bg-gray-200"}`}
 										key={"subtab" + subTab.value}
 									>
 										<FileText color="gray" size={16} />
 										{subTab.label}
+										{subTab.isDemo ? <DemoTag /> : null}
 									</button>
 								))}
 						</Dropdown>
