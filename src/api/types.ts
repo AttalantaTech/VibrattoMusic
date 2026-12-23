@@ -957,6 +957,8 @@ export interface ProposalResponse {
 	dataVencimentoSinalPagamento: string | null;
 	dataVencimentoAceite: string | null;
 	idPropostaGerouContraProposta?: number | null;
+	/** The budget request the proposal answers (null: made without one) */
+	idOrcamento?: number | null;
 	aceitaContraProposta: boolean;
 	status: {
 		id: number;
