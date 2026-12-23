@@ -89,16 +89,17 @@ describe("SignatureProgress", () => {
 		);
 	});
 
-	it("pending: the contractor learns the signature comes by e-mail after accepting", () => {
+	it("pending: the contractor learns the contract opens on accepting", () => {
 		const out = text(
 			proposal({ status: { id: 1, nome: "Pendente" } as never }),
 			true
 		);
 
 		expect(out).toContain(
-			"Ao aceitar esta proposta, você receberá no e-mail cadastrado as orientações para a assinatura do contrato, enviadas pela D4Sign."
+			"Ao aceitar a proposta, o contrato abre aqui mesmo para você conferir se está tudo certo."
 		);
-		expect(out).toContain("Se não encontrar o e-mail, procure também em Spam");
+		// The e-mail instructions are on the contract, where it is signed
+		expect(out).not.toContain("D4Sign");
 		expect(out).not.toContain("Confira o e-mail da D4Sign");
 		expect(out).not.toContain("aguardando assinatura");
 	});
@@ -112,7 +113,9 @@ describe("SignatureProgress", () => {
 			false
 		);
 
-		expect(out).toContain("Quando o contratante aceitar esta proposta");
+		expect(out).toContain(
+			"Quando o contratante aceitar a proposta e assinar o contrato"
+		);
 		expect(out).toContain("você é responsável por assinar o contrato");
 	});
 
