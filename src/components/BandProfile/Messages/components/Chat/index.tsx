@@ -31,6 +31,10 @@ import {
 } from "@/components/BandProfile/Budgets/utils/budgetRequestFilters";
 import { useFilteredBudgets, useFilteredProposals } from "@/hooks/useProposals";
 import { ProposalViewer } from "@/components/BandProfile/Proposals/components/ProposalViewer";
+import type { ProposalView } from "@/components/BandProfile/Proposals/components/ProposalViewTabs";
+import { ClauseRevisionReview } from "@/features/ClauseRevision/components/ClauseRevisionReview";
+import { readClauseRevisionCard } from "@/features/ClauseRevision/utils/revisionCard";
+import type { RequestedClause } from "@/features/message/utils/messageTemplates";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAnnounceHiringConcluded } from "../../hooks/useAnnounceHiringConcluded";
 import { useNavigate } from "@tanstack/react-router";
@@ -73,7 +77,12 @@ export const Chat = () => {
 	// with progress, "Acompanhar contratação"
 	const [previewProposal, setPreviewProposal] = useState<{
 		id: number;
-		progress: boolean;
+		view: ProposalView;
+	} | null>(null);
+	// "Pedido de ajuste de cláusula" being answered by the band
+	const [clauseReview, setClauseReview] = useState<{
+		proposalId: number;
+		requested: Array<RequestedClause>;
 	} | null>(null);
 	const closePreview = useCallback(() => {
 		setPreviewProposal(null);
@@ -285,7 +294,7 @@ export const Chat = () => {
 				if (action.kind === "create") {
 					setBudgetToPropose(action.budget);
 				} else if (action.kind === "view") {
-					setPreviewProposal({ id: action.proposalId, progress: false });
+					setPreviewProposal({ id: action.proposalId, view: "details" });
 				} else if (action.kind === "list") {
 					setOpenBudgetListModal(true);
 				} else {
@@ -303,11 +312,29 @@ export const Chat = () => {
 
 		event.preventDefault();
 		const proposalId = Number(url.searchParams.get("id"));
+		// A clause revision request: the band answers it from the card itself
+		// (the request is in the card); the contractor sees the contract
+		if (proposalId && url.searchParams.has("revisao") && isSeller) {
+			const messageId = Number(
+				anchor.closest<HTMLElement>("[data-message-id]")?.dataset["messageId"]
+			);
+			const card =
+				messages?.find((message) => message.id === messageId)?.conteudo ?? "";
+			const requested = readClauseRevisionCard(card);
+			if (requested.length > 0) {
+				setClauseReview({ proposalId, requested });
+				return;
+			}
+		}
 		if (proposalId) {
 			// Shows the proposal right here, over the conversation
 			setPreviewProposal({
 				id: proposalId,
-				progress: url.searchParams.has("andamento"),
+				view: url.searchParams.has("andamento")
+					? "progress"
+					: url.searchParams.has("contrato") || url.searchParams.has("revisao")
+						? "contract"
+						: "details",
 			});
 			return;
 		}
@@ -596,9 +623,18 @@ export const Chat = () => {
 				/>
 			)}
 
+			<ClauseRevisionReview
+				proposalId={clauseReview?.proposalId ?? null}
+				requested={clauseReview?.requested ?? []}
+				conversationId={selectedConversation?.id}
+				onClose={() => {
+					setClauseReview(null);
+				}}
+			/>
+
 			<ProposalViewer
 				proposalId={previewProposal?.id ?? null}
-				initialView={previewProposal?.progress ? "progress" : "details"}
+				initialView={previewProposal?.view ?? "details"}
 				isSeller={isSeller}
 				conversationId={selectedConversation?.id}
 				onClose={closePreview}

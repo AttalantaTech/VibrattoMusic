@@ -1,6 +1,13 @@
 import type { ReactNode } from "react";
 import { useState } from "react";
-import { DollarSign, Download, FileText, Loader2, XCircle } from "lucide-react";
+import {
+	DollarSign,
+	Download,
+	FileText,
+	Loader2,
+	PenLine,
+	XCircle,
+} from "lucide-react";
 import type { ProposalResponse } from "@/api/types";
 import { Button } from "@/components/ui/Button/Button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -29,6 +36,8 @@ interface ContractDetailsModalProps {
 	/** Resolves true once accepted (the dialog then closes) */
 	onSign?: (proposal: ProposalResponse) => Promise<boolean>;
 	isLoadingSign?: boolean;
+	/** The contractor asks to change clauses before signing */
+	onReviseClause?: () => void;
 	onPaidSign?: (proposal: ProposalResponse) => void;
 	isLoadingCancel?: boolean;
 	isLoadingPaidSign?: boolean;
@@ -47,6 +56,7 @@ export const ContractDetailsModal = ({
 	onCancel,
 	onSign,
 	isLoadingSign = false,
+	onReviseClause,
 	onPaidSign,
 	isLoadingCancel = false,
 	isLoadingPaidSign = false,
@@ -159,6 +169,12 @@ export const ContractDetailsModal = ({
 									if (await onSign?.(proposal)) onClose();
 								}}
 							/>
+						) : null}
+						{canSign && onReviseClause ? (
+							<Button variant="outline" onClick={onReviseClause}>
+								<PenLine className="mr-2 h-4 w-4" />
+								Revisar Cláusula
+							</Button>
 						) : null}
 						{canConfirmDownPayment ? (
 							<Button

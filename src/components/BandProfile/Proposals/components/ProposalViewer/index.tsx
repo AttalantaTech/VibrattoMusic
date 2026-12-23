@@ -7,6 +7,7 @@ import {
 	useAcceptedProposals,
 } from "@/hooks/useAcceptedProposals";
 import { useAuthStore } from "@/store/authStore";
+import { ClauseRevisionRequestModal } from "@/features/ClauseRevision/components/ClauseRevisionRequestModal";
 import { ProposalDetailsModal } from "../ProposalDetailsModal";
 import { ProposalRejectionModal } from "../ProposalRejectionModal";
 import { ConfirmDownPaymentDialog } from "../ConfirmDownPaymentDialog";
@@ -60,6 +61,7 @@ export const ProposalViewer = ({
 
 	const [proposalToReject, setProposalToReject] =
 		useState<ProposalResponse | null>(null);
+	const [isRevisingClause, setIsRevisingClause] = useState(false);
 	const [proposalToConfirmPayment, setProposalToConfirmPayment] =
 		useState<ProposalResponse | null>(null);
 
@@ -169,10 +171,23 @@ export const ProposalViewer = ({
 				onCancel={cancel}
 				onSign={canSign ? (toSign) => accept(toSign) : undefined}
 				isLoadingSign={isLoadingAccept}
+				onReviseClause={() => {
+					setIsRevisingClause(true);
+				}}
 				onPaidSign={askDownPaymentConfirmation}
 				isLoadingCancel={isLoadingCancel}
 				isLoadingPaidSign={isLoadingPaidSign}
 			/>
+
+			{isRevisingClause && proposal ? (
+				<ClauseRevisionRequestModal
+					proposal={proposal}
+					conversationId={conversationId}
+					onClose={() => {
+						setIsRevisingClause(false);
+					}}
+				/>
+			) : null}
 
 			<ProposalRejectionModal
 				isOpen={!!proposalToReject}
