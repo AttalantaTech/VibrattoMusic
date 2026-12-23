@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { toast } from "sonner";
 import { Check, PenLine, Undo2 } from "lucide-react";
 import type { ProposalResponse } from "@/api/types";
 import { Button } from "@/components/ui/Button/Button";
@@ -30,6 +31,7 @@ import {
 import { showApiError } from "@/utils/showApiError";
 import { cn } from "@/lib/utils/cn";
 import { wordDiff } from "../utils/wordDiff";
+import { sectionsToSave } from "../utils/clauseRules";
 
 interface ClauseRevisionReviewModalProps {
 	proposal: ProposalResponse | null;
@@ -153,13 +155,16 @@ export const ClauseRevisionReviewModal = ({
 		const changed = results.filter((result) => result.decision !== "kept");
 		try {
 			if (changed.length > 0) {
+				// The whole contract goes back, or the other clauses are lost
+				if (sections.length === 0) {
+					toast.error(
+						"O contrato ainda não carregou. Aguarde um instante e tente de novo."
+					);
+					return;
+				}
 				await updateClauses.mutateAsync({
 					proposalId: proposal.id,
-					sections: changed.map((result) => ({
-						numero: result.numero,
-						titulo: result.titulo,
-						texto: result.texto,
-					})),
+					sections: sectionsToSave(sections, changed),
 				});
 			}
 		} catch (saveError) {
