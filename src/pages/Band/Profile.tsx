@@ -8,7 +8,7 @@ import { useTabWithUrl } from "../../hooks/useTabWithUrl";
 import { MyHiresTab } from "../../components/BandProfile/Hires/MyHiresTab";
 import MessagesTab from "../../components/BandProfile/Messages";
 import { ProposalsTab } from "../../components/BandProfile/Proposals/ProposalsTab";
-import { ContractsTab } from "../../components/BandProfile/Contracts/ContractsTab";
+import { ContractModelsTab } from "@/features/ContractModels/components/ContractModelsTab";
 import { SalesTab } from "../../components/BandProfile/Sales/SalesTab";
 import { EventsTab } from "../../components/BandProfile/MyShows/EventsTab";
 import { ProfileTab } from "@/components/BandProfile/Account/ProfileTab";
@@ -69,7 +69,7 @@ export const BandProfile = () => {
 							isDemo: true,
 						},
 						{ label: "Avaliações", value: "ratings", isDemo: true },
-						{ label: "Modelos de Contratos", value: "contracts" },
+						{ label: "Modelos de Contratos", value: "contracts", isDemo: true },
 					],
 				},
 				{ label: "Contratações", value: "hires", badgeCount: hiresBadge },
@@ -108,7 +108,7 @@ export const BandProfile = () => {
 			case "events":
 				return <EventsTab />;
 			case "contracts":
-				return <ContractsTab />;
+				return <ContractModelsTab />;
 			case "ratings":
 				return <BandRatingsTab />;
 			case "checklist":

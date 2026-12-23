@@ -859,6 +859,8 @@ export interface CreateProposalRequest {
 	geradorIncluso?: boolean;
 	idOrcamento?: number | null;
 	idPropostaGerouContraProposta?: number | null;
+	/** Contract model of the professional; null = Vibratto's contract */
+	idModeloContrato?: number | null;
 }
 
 // Proposal types
@@ -959,6 +961,8 @@ export interface ProposalResponse {
 	dataVencimentoSinalPagamento: string | null;
 	dataVencimentoAceite: string | null;
 	idPropostaGerouContraProposta?: number | null;
+	/** The contract model the proposal goes with (null: Vibratto's) */
+	modeloContrato?: { id: number; nome: string } | null;
 	/** The budget request the proposal answers (null: made without one) */
 	idOrcamento?: number | null;
 	aceitaContraProposta: boolean;

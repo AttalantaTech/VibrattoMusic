@@ -161,6 +161,8 @@ export const useProposalForm = ({
 			estruturaPalcoSomIluminacaoInclusa:
 				proposal?.estruturaPalcoSomIluminacaoInclusa || false,
 			notaFiscalInclusa: proposal?.notaFiscalInclusa || false,
+			// An edited or countered proposal keeps its contract model
+			idModeloContrato: proposal?.modeloContrato?.id,
 			// geradorIncluso: proposal?.geradorIncluso || false
 		};
 	}, [
