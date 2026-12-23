@@ -14,3 +14,23 @@ export const isClauseRevisable = (section: ContractSection): boolean =>
 export const clauseLabel = (
 	section: Pick<ContractSection, "numero" | "titulo">
 ) => `${section.numero}. ${section.titulo}`;
+
+/**
+ * What goes to gravarSecoesContrato: EVERY clause of the contract, with the
+ * changed ones swapped. The route replaces the whole list, so sending only
+ * the changed ones deletes the others (found on 23/12/2026: proposals 373
+ * and 374 were left with 5 of their 11 clauses)
+ */
+export const sectionsToSave = (
+	sections: Array<ContractSection>,
+	changes: Array<{ numero: number; texto: string }>
+): Array<Pick<ContractSection, "numero" | "titulo" | "texto">> => {
+	const changedText = new Map(
+		changes.map((change) => [change.numero, change.texto])
+	);
+	return sections.map(({ numero, titulo, texto }) => ({
+		numero,
+		titulo,
+		texto: changedText.get(numero) ?? texto,
+	}));
+};

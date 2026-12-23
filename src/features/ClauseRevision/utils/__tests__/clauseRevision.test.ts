@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isClauseRevisable } from "../clauseRules";
+import { isClauseRevisable, sectionsToSave } from "../clauseRules";
 import { wordDiff } from "../wordDiff";
 import { buildStatusMessage } from "@/features/message/utils/messageTemplates";
 import { isClauseRevisionCard, readClauseRevisionCard } from "../revisionCard";
@@ -83,5 +83,26 @@ describe("clause revision card", () => {
 		expect(isClauseRevisionCard(html)).toBe(true);
 		expect(html).not.toContain("<Campinas>");
 		expect(readClauseRevisionCard(html)).toEqual(clauses);
+	});
+});
+
+// The save route replaces the whole list: what isn't sent is deleted
+describe("clauses sent when the band applies a change", () => {
+	const contract = [0, 3, 6, 10].map((numero) => ({
+		numero,
+		titulo: `Cláusula ${numero}`,
+		texto: `texto ${numero}`,
+		editavel: numero !== 0 && numero !== 10,
+	}));
+
+	it("sends every clause, with only the changed one swapped", () => {
+		expect(
+			sectionsToSave(contract, [{ numero: 6, texto: "novo foro" }])
+		).toEqual([
+			{ numero: 0, titulo: "Cláusula 0", texto: "texto 0" },
+			{ numero: 3, titulo: "Cláusula 3", texto: "texto 3" },
+			{ numero: 6, titulo: "Cláusula 6", texto: "novo foro" },
+			{ numero: 10, titulo: "Cláusula 10", texto: "texto 10" },
+		]);
 	});
 });
