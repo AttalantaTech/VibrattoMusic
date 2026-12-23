@@ -18,6 +18,8 @@ import { useProposalForm } from "../../hooks/useProposalForm";
 import { useProposalSubmit } from "../../hooks/useProposalSubmit";
 import { useProposalState } from "../../hooks/useProposalState";
 import { ProposalFormFields } from "../ProposalFormFields";
+import { useRevealInvalidField } from "../../hooks/useRevealInvalidField";
+import { UseLastProposalButton } from "../UseLastProposalButton";
 
 interface SendProposalModalProps {
 	isOpen: boolean;
@@ -90,6 +92,8 @@ export const SendProposalModal = ({
 		standardDescription,
 	});
 
+	const { formRef, onInvalid } = useRevealInvalidField(setExpandedSections);
+
 	const toggleSection = (section: keyof typeof expandedSections) => {
 		setExpandedSections((previous) => ({
 			...previous,
@@ -105,7 +109,7 @@ export const SendProposalModal = ({
 			}}
 		>
 			<DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
-				<form onSubmit={handleSubmit(onSubmit)}>
+				<form ref={formRef} onSubmit={handleSubmit(onSubmit, onInvalid)}>
 					<DialogHeader>
 						<DialogTitle>
 							{proposal
@@ -127,6 +131,17 @@ export const SendProposalModal = ({
 							<span className="font-medium">Motivo da rejeição:</span>{" "}
 							{counterProposalOf.motivoRejeicao.nome}
 						</p>
+					) : null}
+					{/* A new proposal only: editing and counter-proposals start from
+					    their own proposal */}
+					{!proposal && !counterProposalOf ? (
+						<UseLastProposalButton
+							form={form}
+							paymentMethods={paymentMethods}
+							selectedPaymentMethods={selectedPaymentMethods}
+							setSelectedPaymentMethods={setSelectedPaymentMethods}
+							setExpandedSections={setExpandedSections}
+						/>
 					) : null}
 					<ProposalFormFields
 						form={form}

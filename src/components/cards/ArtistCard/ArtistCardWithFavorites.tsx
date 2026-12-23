@@ -5,8 +5,20 @@ import { useToggleFavorite, useFavorites } from "../../../hooks/useUser";
 import { useAuthStore } from "../../../store/authStore";
 import type { MusicalProductApiResponse } from "../../../api/types";
 
+/** Only what the card shows: a stored summary (recently viewed) fits too */
+export type ArtistCardProduct = Pick<
+	MusicalProductApiResponse,
+	| "id"
+	| "nome"
+	| "descricao"
+	| "generoMusical"
+	| "cidade"
+	| "avaliacao"
+	| "fotoPerfil"
+>;
+
 interface ArtistCardWithFavoritesProps {
-	product: MusicalProductApiResponse;
+	product: ArtistCardProduct;
 	onProfileClick?: () => void;
 	listOnMobile?: boolean;
 }

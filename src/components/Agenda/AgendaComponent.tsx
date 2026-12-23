@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import type { AgendaEvent, ModalMode } from "../BandProfile/Agenda/types";
 import { useMusicalProductStore } from "@/store/musicalProduct/useMusicalProductStore";
 import { useSaveSchedule, useSchedule } from "@/hooks/useMusicalProducts";
@@ -7,11 +8,15 @@ import { mapAgendaEventToFormData } from "@/utils/mapAgendaEventToFormData";
 import type { CommitmentAPI, MusicalProductSchedule } from "@/api/types";
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { CalendarClock } from "lucide-react";
+import { CalendarClock, Eye } from "lucide-react";
 import { musicalProductService } from "@/api";
 import { Button } from "@/components/ui/Button/Button";
 import { usePreReservationReminders } from "@/hooks/useDismissedPreReservations";
 import type { PreReservation } from "@/hooks/usePreReservations";
+import { reservationDescription } from "@/utils/agendaProposalLink";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog/ConfirmDialog";
+import { useAgendaProposals } from "@/hooks/useAgendaProposals";
+import { ProposalViewer } from "@/components/BandProfile/Proposals/components/ProposalViewer";
 import { proposalStatusLabel } from "@/components/BandProfile/Proposals/components/ProposalStatusCard/types";
 import { EventModal } from "../BandProfile/Agenda/EventModal/EventModal";
 import { toast } from "sonner";
@@ -53,6 +58,32 @@ export const AgendaComponent = () => {
 		remove: removeReservation,
 		restoreAll: restoreReservations,
 	} = usePreReservationReminders(activeProduct?.id);
+	// The proposal behind each event: its status on the calendar and the
+	// "Visualizar evento" button
+	const { proposalOf } = useAgendaProposals(activeProduct?.id);
+	const [viewingProposalId, setViewingProposalId] = useState<number | null>(
+		null
+	);
+	const closeProposal = useCallback(() => {
+		setViewingProposalId(null);
+	}, []);
+
+	// "Visualizar evento" opens the event's page in Meus shows (contract,
+	// checklist, rating); the browser's back returns to the agenda
+	const navigate = useNavigate();
+	const openEventPage = useCallback(
+		(proposalId: number) => {
+			void navigate({
+				to: "/band/me",
+				search: { tab: "events", evento: proposalId },
+			});
+		},
+		[navigate]
+	);
+
+	// "Excluir" asks first: it used to remove the reminder at once
+	const [reservationToRemove, setReservationToRemove] =
+		useState<PreReservation | null>(null);
 
 	// Opens "Novo Evento" filled with the proposal, on top of that day's other
 	// events: saving sends the whole day, so they must be loaded first or the
@@ -85,7 +116,9 @@ export const AgendaComponent = () => {
 		setCurrentEvent({
 			id: 0,
 			title: `${proposal.tipoEvento?.nome ?? "Evento"} · ${reservation.client}`,
-			description: `Reserva da proposta nº ${proposal.id}`,
+			// Links the event to the proposal: the pre-reservation goes away
+			// once it is saved (agendaProposalLink)
+			description: reservationDescription(proposal.id),
 			date: parseISO(`${reservation.date}T${startTime || "00:00"}`),
 			startTime,
 			endTime: proposal.horaFim?.slice(0, 5) ?? "",
@@ -377,13 +410,25 @@ export const AgendaComponent = () => {
 												{proposalStatusLabel(reservation.proposal.status.nome)}
 											</p>
 										</div>
-										<div className="flex shrink-0 gap-2">
+										<div className="flex shrink-0 flex-wrap gap-2">
+											{/* See the proposal before blocking the date (16/12) */}
+											<Button
+												size="sm"
+												variant="transparent"
+												className="w-full gap-1 border border-gray-300 sm:w-auto"
+												onClick={() => {
+													setViewingProposalId(reservation.proposal.id);
+												}}
+											>
+												<Eye size={16} />
+												Ver proposta
+											</Button>
 											<Button
 												size="sm"
 												variant="secondary"
 												className="flex-1 sm:flex-none"
 												onClick={() => {
-													removeReservation(reservation);
+													setReservationToRemove(reservation);
 												}}
 											>
 												Excluir
@@ -453,6 +498,7 @@ export const AgendaComponent = () => {
 							agendaData={agendaData}
 							eventsAgendaFormat={events}
 							preReservations={preReservations}
+							proposalOf={proposalOf}
 						/>
 					</div>
 				</div>
@@ -473,6 +519,42 @@ export const AgendaComponent = () => {
 				initialDate={selectedDate}
 				currentEvent={currentEvent}
 				setCurrentEvent={setCurrentEvent}
+				proposalOf={proposalOf}
+				onViewEvent={openEventPage}
+			/>
+
+			{/* "Ver proposta" of a pre-reservation: the proposal over the agenda,
+			    on its progress (signatures, down payment), as the band (seller) */}
+			<ProposalViewer
+				proposalId={viewingProposalId}
+				initialView="progress"
+				isSeller
+				onClose={closeProposal}
+			/>
+
+			<ConfirmDialog
+				open={!!reservationToRemove}
+				onOpenChange={(open) => {
+					if (!open) setReservationToRemove(null);
+				}}
+				title="Excluir lembrete de pré-reserva?"
+				description={
+					reservationToRemove && (
+						<>
+							O lembrete de{" "}
+							<span className="font-medium text-gray-700">
+								{reservationToRemove.client}
+							</span>{" "}
+							em {format(parseISO(reservationToRemove.date), "dd/MM/yyyy")} sai
+							da agenda e do sininho. A proposta não muda e você pode restaurar
+							o lembrete depois.
+						</>
+					)
+				}
+				confirmLabel="Excluir lembrete"
+				onConfirm={() => {
+					if (reservationToRemove) removeReservation(reservationToRemove);
+				}}
 			/>
 		</div>
 	);

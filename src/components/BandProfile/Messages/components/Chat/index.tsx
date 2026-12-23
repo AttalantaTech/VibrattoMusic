@@ -22,13 +22,34 @@ import { useMusicalProductStore } from "@/store/musicalProduct/useMusicalProduct
 import { MoreOptionsDropdownItem } from "@/components/ui/MoreOptionsDropdownItem";
 import { Dropdown } from "@/components/ui/Dropdown/Dropdown";
 import { BudgetListModal } from "@/components/BandProfile/Budgets/components/BudgetListModal";
+import { budgetProposalFormValues } from "@/components/BandProfile/Budgets/utils/budgetProposalFormValues";
+import { SendBudgetToProposal } from "@/components/BandProfile/Proposals/components/SendBudgetToProposal";
+import type { BudgetResponse } from "@/api/types";
+import {
+	budgetRequestFilters,
+	pendingBadgeLabel,
+} from "@/components/BandProfile/Budgets/utils/budgetRequestFilters";
+import { useFilteredBudgets, useFilteredProposals } from "@/hooks/useProposals";
 import { ProposalViewer } from "@/components/BandProfile/Proposals/components/ProposalViewer";
-import { useCallback, useEffect, useState } from "react";
+import type { ProposalView } from "@/components/BandProfile/Proposals/components/ProposalViewTabs";
+import { ClauseRevisionReview } from "@/features/ClauseRevision/components/ClauseRevisionReview";
+import { readClauseRevisionCard } from "@/features/ClauseRevision/utils/revisionCard";
+import type { RequestedClause } from "@/features/message/utils/messageTemplates";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAnnounceHiringConcluded } from "../../hooks/useAnnounceHiringConcluded";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { BUDGET_REQUEST_TITLE } from "@/features/message/utils/messageTemplates";
 import { isHiringConcludedCard } from "@/features/message/utils/hiringConcluded";
+import {
+	BUDGET_CARD_ACTION_LABEL,
+	type BudgetCardAction,
+	budgetCardAction,
+	findCardBudget,
+	proposalByBudget,
+	isBudgetRequestCard,
+	relabelBudgetCardLink,
+} from "@/features/message/utils/budgetRequestCard";
 import {
 	buildReplyQuote,
 	replyExcerpt,
@@ -44,11 +65,24 @@ export const Chat = () => {
 	const { isProfileComplete } = useProfileStatus();
 
 	const [openBudgetListModal, setOpenBudgetListModal] = useState(false);
+	// Budget request answered straight from its chat card ("Criar proposta")
+	const [budgetToPropose, setBudgetToPropose] = useState<BudgetResponse | null>(
+		null
+	);
+	const budgetProposalForm = useMemo(
+		() => budgetProposalFormValues(budgetToPropose),
+		[budgetToPropose]
+	);
 	// Proposal opened from a card link (null = closed): "Ver proposta" or,
 	// with progress, "Acompanhar contratação"
 	const [previewProposal, setPreviewProposal] = useState<{
 		id: number;
-		progress: boolean;
+		view: ProposalView;
+	} | null>(null);
+	// "Pedido de ajuste de cláusula" being answered by the band
+	const [clauseReview, setClauseReview] = useState<{
+		proposalId: number;
+		requested: Array<RequestedClause>;
 	} | null>(null);
 	const closePreview = useCallback(() => {
 		setPreviewProposal(null);
@@ -68,12 +102,74 @@ export const Chat = () => {
 		messagesEndRef,
 	} = useChat() || {};
 
+	// The band, in its own conversation, gets the "Propostas" menu; the badge
+	// counts this conversation's budget requests still without a proposal
+	// (same list as the "Solicitações de Orçamentos" window, sharing its
+	// cached answer)
+	const canMakeProposals =
+		!!selectedConversation &&
+		currentProductId === selectedConversation.produtoMusicalId &&
+		isProfileComplete;
+	const conversationFilters = budgetRequestFilters({
+		produtoMusicalId: selectedConversation?.produtoMusicalId ?? null,
+		produtoMusicalContratanteId:
+			selectedConversation?.produtoMusicalContratanteId ?? null,
+		contratanteId: selectedConversation?.contratanteId || 0,
+	});
+	const { data: pendingBudgetList } = useFilteredBudgets(conversationFilters, {
+		enabled: canMakeProposals,
+	});
+	// Every request of the conversation and its proposals: a card already
+	// answered opens its own proposal
+	const { data: allBudgetList } = useFilteredBudgets(
+		{ ...conversationFilters, includeAnswered: true },
+		{ enabled: canMakeProposals }
+	);
+	const { data: conversationProposals } = useFilteredProposals({
+		IdProdutoMusical: conversationFilters.IdProdutoMusical,
+		IdContratante: conversationFilters.IdContratante,
+		IdProdutoMusicalContratante:
+			conversationFilters.IdProdutoMusicalContratante,
+		enabled: canMakeProposals,
+	});
+	const pendingBudgets = canMakeProposals
+		? (pendingBudgetList?.pagination.total ?? 0)
+		: 0;
+
 	// The same "Ver proposta" link is shown to both sides of the conversation:
-	// the seller (the conversation's musical product) goes to "Minhas Vendas",
+	// the seller (the conversation's musical product) goes to "Vendas",
 	// the buyer (contractor, or a product hiring another one) to "Contratações"
 	const isSeller =
 		!!currentProductId &&
 		currentProductId === selectedConversation?.produtoMusicalId;
+
+	// The band answers a budget request from its own card: "Criar proposta"
+	// while it has no proposal, "Ver proposta" (that request's own) once it has
+	const proposalOfBudget = useMemo(
+		() => proposalByBudget(conversationProposals?.data ?? []),
+		[conversationProposals?.data]
+	);
+	const cardAction = (html: string): BudgetCardAction =>
+		// Until the lists arrive, the band picks the request in the list
+		pendingBudgetList && allBudgetList && conversationProposals
+			? budgetCardAction(html, {
+					pending: pendingBudgetList.data,
+					all: allBudgetList.data,
+					proposals: proposalOfBudget,
+				})
+			: { kind: "list" };
+	const budgetCardLabel = (html: string): string =>
+		BUDGET_CARD_ACTION_LABEL[cardAction(html).kind];
+	const showMessage = (message: Message): Message =>
+		isSeller && canMakeProposals && isBudgetRequestCard(message.conteudo)
+			? {
+					...message,
+					conteudo: relabelBudgetCardLink(
+						message.conteudo,
+						budgetCardLabel(message.conteudo)
+					),
+				}
+			: message;
 
 	// Message being answered (the reply goes out with a quote of it)
 	const [replyTo, setReplyTo] = useState<ReplyTarget | null>(null);
@@ -124,6 +220,14 @@ export const Chat = () => {
 		});
 	};
 
+	const flashMessage = (element: HTMLElement) => {
+		element.scrollIntoView({ behavior: "smooth", block: "center" });
+		element.classList.add("bg-primary-100");
+		window.setTimeout(() => {
+			element.classList.remove("bg-primary-100");
+		}, 1500);
+	};
+
 	// The quote on top of a reply jumps to the original and flashes it
 	const jumpToQuotedMessage = (quote: HTMLElement) => {
 		const original = document.querySelector<HTMLElement>(
@@ -133,11 +237,26 @@ export const Chat = () => {
 			toast.info("A mensagem original não está mais nesta conversa.");
 			return;
 		}
-		original.scrollIntoView({ behavior: "smooth", block: "center" });
-		original.classList.add("bg-primary-100");
-		window.setTimeout(() => {
-			original.classList.remove("bg-primary-100");
-		}, 1500);
+		flashMessage(original);
+	};
+
+	// A request picked in the "Solicitações de Orçamentos" list: the chat goes
+	// to its card (the latest one, if the client sent the same request twice)
+	// and opens the proposal form over it
+	const proposeFromList = (budget: BudgetResponse) => {
+		setOpenBudgetListModal(false);
+		const card = [...(messages ?? [])]
+			.reverse()
+			.find(
+				(message) =>
+					isBudgetRequestCard(message.conteudo) &&
+					findCardBudget(message.conteudo, [budget]).budget
+			);
+		const cardElement = card
+			? document.querySelector<HTMLElement>(`[data-message-id="${card.id}"]`)
+			: null;
+		if (cardElement) flashMessage(cardElement);
+		setBudgetToPropose(budget);
 	};
 
 	const handleMessageLinkClick = (event: React.MouseEvent<HTMLDivElement>) => {
@@ -165,7 +284,22 @@ export const Chat = () => {
 		if (isBudgetLink) {
 			event.preventDefault();
 			if (isSeller) {
-				setOpenBudgetListModal(true);
+				// The card's message: by its link or, without one, by its data
+				const messageId = Number(
+					anchor.closest<HTMLElement>("[data-message-id]")?.dataset["messageId"]
+				);
+				const cardHtml =
+					messages?.find((message) => message.id === messageId)?.conteudo ?? "";
+				const action = cardAction(cardHtml);
+				if (action.kind === "create") {
+					setBudgetToPropose(action.budget);
+				} else if (action.kind === "view") {
+					setPreviewProposal({ id: action.proposalId, view: "details" });
+				} else if (action.kind === "list") {
+					setOpenBudgetListModal(true);
+				} else {
+					toast.info("Esta solicitação já tem proposta. Acompanhe em Vendas.");
+				}
 			} else {
 				toast.info(
 					"Sua solicitação foi enviada. A proposta aparece aqui quando for criada."
@@ -178,11 +312,29 @@ export const Chat = () => {
 
 		event.preventDefault();
 		const proposalId = Number(url.searchParams.get("id"));
+		// A clause revision request: the band answers it from the card itself
+		// (the request is in the card); the contractor sees the contract
+		if (proposalId && url.searchParams.has("revisao") && isSeller) {
+			const messageId = Number(
+				anchor.closest<HTMLElement>("[data-message-id]")?.dataset["messageId"]
+			);
+			const card =
+				messages?.find((message) => message.id === messageId)?.conteudo ?? "";
+			const requested = readClauseRevisionCard(card);
+			if (requested.length > 0) {
+				setClauseReview({ proposalId, requested });
+				return;
+			}
+		}
 		if (proposalId) {
 			// Shows the proposal right here, over the conversation
 			setPreviewProposal({
 				id: proposalId,
-				progress: url.searchParams.has("andamento"),
+				view: url.searchParams.has("andamento")
+					? "progress"
+					: url.searchParams.has("contrato") || url.searchParams.has("revisao")
+						? "contract"
+						: "details",
 			});
 			return;
 		}
@@ -293,7 +445,8 @@ export const Chat = () => {
 								))}
 						{!isMessagesLoading && !messagesError && (
 							<>
-								{messages?.map((message: Message) => {
+								{messages?.map((received: Message) => {
+									const message = showMessage(received);
 									if (isHiringConcludedCard(message.conteudo)) {
 										return (
 											<SystemNoticeElement key={message.id} message={message} />
@@ -359,10 +512,23 @@ export const Chat = () => {
 											<button
 												type="button"
 												aria-haspopup="menu"
-												className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-primary-300 bg-primary-100/50 px-3 text-sm font-medium text-primary-900 transition-colors hover:bg-primary-100/75"
+												aria-label={
+													pendingBudgets > 0
+														? `Propostas, ${pendingBudgets} ${pendingBudgets === 1 ? "solicitação" : "solicitações"} de orçamento sem proposta`
+														: undefined
+												}
+												className="relative inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-primary-300 bg-primary-100/50 px-3 text-sm font-medium text-primary-900 transition-colors hover:bg-primary-100/75"
 											>
 												<FileText size={16} />
 												Propostas
+												{pendingBudgets > 0 && (
+													<span
+														aria-hidden="true"
+														className="absolute -right-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[11px] font-semibold leading-none text-white ring-2 ring-white"
+													>
+														{pendingBadgeLabel(pendingBudgets)}
+													</span>
+												)}
 											</button>
 										}
 									>
@@ -384,6 +550,14 @@ export const Chat = () => {
 											<span className="text-sm font-medium">
 												Solicitações de Orçamentos
 											</span>
+											{pendingBudgets > 0 && (
+												<span
+													className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1.5 text-[11px] font-semibold leading-none text-white"
+													aria-label={`${pendingBudgets} sem proposta`}
+												>
+													{pendingBadgeLabel(pendingBudgets)}
+												</span>
+											)}
 										</MoreOptionsDropdownItem>
 									</Dropdown>
 								)}
@@ -429,13 +603,38 @@ export const Chat = () => {
 					produtoMusicalContratanteId={
 						selectedConversation.produtoMusicalContratanteId
 					}
-					conversationId={selectedConversation.id}
+					onCreateProposal={proposeFromList}
 				/>
 			)}
 
+			{selectedConversation && (
+				<SendBudgetToProposal
+					isOpen={!!budgetToPropose}
+					budget={budgetProposalForm}
+					conversationId={selectedConversation.id}
+					musicalProductId={selectedConversation.produtoMusicalId}
+					musicalProductContractorId={
+						selectedConversation.produtoMusicalContratanteId
+					}
+					contractorId={selectedConversation.contratanteId || 0}
+					onClose={() => {
+						setBudgetToPropose(null);
+					}}
+				/>
+			)}
+
+			<ClauseRevisionReview
+				proposalId={clauseReview?.proposalId ?? null}
+				requested={clauseReview?.requested ?? []}
+				conversationId={selectedConversation?.id}
+				onClose={() => {
+					setClauseReview(null);
+				}}
+			/>
+
 			<ProposalViewer
 				proposalId={previewProposal?.id ?? null}
-				initialView={previewProposal?.progress ? "progress" : "details"}
+				initialView={previewProposal?.view ?? "details"}
 				isSeller={isSeller}
 				conversationId={selectedConversation?.id}
 				onClose={closePreview}

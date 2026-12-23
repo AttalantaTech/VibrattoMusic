@@ -105,4 +105,16 @@ describe("chat messages", () => {
 		});
 		expect(html).not.toContain("<script>");
 	});
+
+	it("escapes every tag the user typed, not just the first", () => {
+		const html = buildStatusMessage("budgetRequested", {
+			recipientName: "Banda",
+			...proposalPayload,
+			location: "<b>Bar</b> & <i>Centro</i> \"Sul\" 'SP'",
+		});
+		expect(html).not.toMatch(/<(b|i)>/);
+		expect(html).toContain(
+			"&lt;b&gt;Bar&lt;/b&gt; &amp; &lt;i&gt;Centro&lt;/i&gt; &quot;Sul&quot; &#39;SP&#39;"
+		);
+	});
 });

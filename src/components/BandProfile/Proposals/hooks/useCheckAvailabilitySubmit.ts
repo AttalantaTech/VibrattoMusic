@@ -26,6 +26,20 @@ const formatDate = (dateString: string) => {
 	return date.toLocaleDateString("pt-BR");
 };
 
+/**
+ * The new request's number. The API answers the proposal with { proposta: id },
+ * not with the whole record, so the budget's number was never found in "id"
+ * and every card went out without its link (seen on 23/12/2026)
+ */
+const createdBudgetId = (created: unknown): number | null => {
+	if (!created || typeof created !== "object") return null;
+	const fields = created as Record<string, unknown>;
+	const id = Number(
+		fields["id"] ?? fields["orcamento"] ?? fields["idOrcamento"]
+	);
+	return Number.isInteger(id) && id > 0 ? id : null;
+};
+
 const formatTime = (timeString: string) => {
 	if (!timeString) return "";
 	// Remove seconds if present
@@ -60,8 +74,9 @@ export const useCheckAvailabilitySubmit = ({
 				String(formData.dataEvento || "").trim(),
 				String(formData.horaInicio || "").trim()
 			),
-			// Always asked: the band needs it to quote
-			duracao: formData.duracao || null,
+			// Not asked on the availability check: the band sets it in the
+			// proposal
+			duracao: null,
 			// Optional: sent only when the contractor filled it in
 			horaInicio: formData.horaInicio.trim()
 				? ensureHHMMSS(formData.horaInicio.trim())
@@ -73,6 +88,8 @@ export const useCheckAvailabilitySubmit = ({
 				productId: musicalProduct.id,
 				data: budgetData,
 			});
+
+			const budgetId = createdBudgetId(budget);
 
 			const eventType = tipoEventoOptions.find(
 				(event) => Number(event.value) === formData.idTipoEvento
@@ -90,7 +107,7 @@ export const useCheckAvailabilitySubmit = ({
 					"contratante"
 				),
 				produtoMusicalName: musicalProduct.nome,
-				link: budget?.id ? entityLinks.budgetRequest(budget.id) : undefined,
+				link: budgetId ? entityLinks.budgetRequest(budgetId) : undefined,
 				payload: {
 					eventTypeLabel: eventType?.label ?? "-",
 					description: formData.descricao,
@@ -99,7 +116,6 @@ export const useCheckAvailabilitySubmit = ({
 					startTime: formData.horaInicio.trim()
 						? formatTime(formData.horaInicio)
 						: null,
-					duration: formData.duracao ? String(formData.duracao) : null,
 					location: formData.local,
 				},
 				errorMessage: "Erro ao enviar solicitação orçamento",

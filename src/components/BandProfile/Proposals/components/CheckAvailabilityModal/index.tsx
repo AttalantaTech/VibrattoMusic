@@ -1,5 +1,4 @@
 import { Button } from "@/components/ui/Button/Button";
-import { Input } from "@/components/ui/Input/Input";
 import { Label } from "@/components/ui/Label/Label";
 import {
 	DialogDescription,
@@ -22,8 +21,8 @@ import { useCheckAvailabilitySubmit } from "@/components/BandProfile/Proposals/h
 import { useStartConversation } from "@/hooks/useMessaging";
 import { Controller } from "react-hook-form";
 import { format } from "date-fns";
-import { quickTimeOptions, timeToSeconds } from "@/utils";
 import { DateInput } from "@/components/forms/DateInput/DateInput";
+import { TimeInput } from "@/components/forms/TimeInput/TimeInput";
 
 export interface CheckAvailabilityModalProps {
 	isOpen: boolean;
@@ -49,18 +48,14 @@ export const CheckAvailabilityModal = ({
 	} = useCheckAvailabilityState();
 
 	const {
-		setQuickDuration,
 		form: {
 			reset,
-			watch,
 			control,
 			setValue,
 			handleSubmit,
 			formState: { errors },
 		},
 	} = useCheckAvailabilityForm();
-
-	const duration = watch("duracao") || "";
 
 	const {
 		options: cityOptions,
@@ -77,7 +72,7 @@ export const CheckAvailabilityModal = ({
 
 	// The modal stays mounted while closed; only load the schedule when it opens
 	// (opening requires login, so visitors never call the protected endpoint)
-	const { data: agendaData } = useSchedule(
+	const { data: agendaData, isError: isAgendaError } = useSchedule(
 		musicalProduct?.id ?? 0,
 		currentMonth,
 		isOpen
@@ -134,6 +129,7 @@ export const CheckAvailabilityModal = ({
 									}
 								}}
 								events={agendaData}
+								availabilityUnknown={isAgendaError}
 							/>
 						</div>
 
@@ -245,42 +241,9 @@ export const CheckAvailabilityModal = ({
 								</div>
 							</div>
 
-							{/* Duration: always asked, the band needs it to quote */}
-							<div>
-								<Label className="text-sm font-medium text-gray-700 mb-2 block">
-									Duração do evento <span className="text-red-500">*</span>
-								</Label>
-								<div className="flex items-center gap-2 flex-wrap">
-									{quickTimeOptions.map((option) => (
-										<button
-											key={option.duration}
-											type="button"
-											onClick={() => {
-												setQuickDuration(option.duration);
-											}}
-											className={`px-3 py-1.5 text-sm  border border-gray-200
-													rounded-md transition-colors
-												${
-													duration &&
-													timeToSeconds(duration) === option.duration
-														? "bg-primary-500 text-white"
-														: "bg-white hover:bg-primary-50 hover:border-primary-300"
-												}
-													`}
-										>
-											{option.label}
-										</button>
-									))}
-								</div>
-								{errors.duracao?.message && (
-									<div className="text-red-500 text-sm mt-2">
-										{errors.duracao.message}
-									</div>
-								)}
-							</div>
-
-							{/* Start time: optional, the contractor may not know it yet */}
-							<div className="grid grid-cols-2 gap-4">
+							{/* Start time: optional, the contractor may not know it yet.
+							    Same columns as the date above */}
+							<div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
 								<div className="space-y-2">
 									<Controller
 										control={control}
@@ -293,16 +256,11 @@ export const CheckAvailabilityModal = ({
 														(opcional)
 													</span>
 												</Label>
-												<Input
+												<TimeInput
 													id="horaInicio"
-													type="time"
-													{...field}
-													placeholder="--:--"
-													onChange={(event) => {
-														const startTime = event.target.value;
-
-														field.onChange(startTime);
-													}}
+													value={field.value ?? ""}
+													onChange={field.onChange}
+													onBlur={field.onBlur}
 												/>
 
 												{errors.horaInicio?.message && (

@@ -10,6 +10,8 @@ import { DEMO_BASE_MODEL } from "../hooks/useDemoContractModels";
 import { useProfileContractModels } from "../hooks/useProfileContractModels";
 import { CONTRACT_MODELS_LIVE } from "../config";
 import { ContractPreview } from "./ContractPreview";
+import { DemoBanner } from "@/components/ui/DemoBanner/DemoBanner";
+import { DEMO_TEXTS } from "@/components/ui/DemoBanner/demoTexts";
 
 /** The option of Vibratto's contract: sent as idModeloContrato null */
 const STANDARD = "padrao";
@@ -121,10 +123,7 @@ export const ContractModelField = ({
 			</div>
 
 			{!CONTRACT_MODELS_LIVE && models.length > 0 && (
-				<p className="text-xs text-amber-700">
-					Demonstração: por enquanto a proposta ainda vai com o contrato padrão
-					da Vibratto.
-				</p>
+				<DemoBanner text={DEMO_TEXTS.contractModelChoice} />
 			)}
 
 			<ContractPreview

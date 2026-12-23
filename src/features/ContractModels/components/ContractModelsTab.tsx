@@ -30,6 +30,8 @@ import {
 import { isNameTaken } from "../utils/modelRules";
 import { ContractModelEditor } from "./ContractModelEditor";
 import { ContractPreview } from "./ContractPreview";
+import { DemoBanner } from "@/components/ui/DemoBanner/DemoBanner";
+import { DEMO_TEXTS } from "@/components/ui/DemoBanner/demoTexts";
 
 /** "Criar modelo": the name of a new copy of Vibratto's contract */
 const NameDialog = ({
@@ -190,10 +192,7 @@ export const ContractModelsTab = () => {
 				</Button>
 			</div>
 
-			<p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-				Versão de demonstração: os modelos ficam salvos só neste navegador e
-				ainda não são usados nas propostas, até a ligação com o servidor.
-			</p>
+			<DemoBanner text={DEMO_TEXTS.contractModels} />
 
 			<ul className="flex flex-col divide-y divide-gray-100 rounded-lg border border-gray-200 bg-white">
 				<li className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">

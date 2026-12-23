@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams, useNavigate, useRouter } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 
@@ -12,6 +12,8 @@ import type { MusicalProductApiResponse } from "../../api/types";
 import { StartConversationModal } from "../../components/BandProfile/Messages/components/StartConversationModal";
 import { toast } from "sonner";
 import { BandProfile } from "@/components/BandProfile/Account/BandProfile";
+import { usePageTitle } from "@/hooks/usePageTitle";
+import { useRecentlyViewed } from "@/hooks/useRecentlyViewed";
 
 export const PublicBandProfile = () => {
 	const { id } = useParams({ from: "/band/profile/$id" });
@@ -34,6 +36,20 @@ export const PublicBandProfile = () => {
 	};
 
 	const band = bandList?.[0];
+
+	// "Nome da banda · Vibratto Music" in the browser tab once loaded
+	usePageTitle(band?.nome);
+
+	// "Vistos recentemente" on the Home. An empty answer means the profile was
+	// deactivated or removed: it leaves the list. A failed request does not
+	const { record, forget } = useRecentlyViewed();
+	const notFound = !bandLoading && !error && bandList?.length === 0;
+	useEffect(() => {
+		if (band) record(band);
+	}, [band, record]);
+	useEffect(() => {
+		if (notFound) forget(bandId);
+	}, [notFound, bandId, forget]);
 
 	// Search for similar artists
 	const { data: similarArtists, isLoading: similarArtistsLoading } =

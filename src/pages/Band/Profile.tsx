@@ -10,6 +10,7 @@ import MessagesTab from "../../components/BandProfile/Messages";
 import { ProposalsTab } from "../../components/BandProfile/Proposals/ProposalsTab";
 import { ContractModelsTab } from "@/features/ContractModels/components/ContractModelsTab";
 import { SalesTab } from "../../components/BandProfile/Sales/SalesTab";
+import { EventsTab } from "../../components/BandProfile/MyShows/EventsTab";
 import { ProfileTab } from "@/components/BandProfile/Account/ProfileTab";
 import { useOnboardingData } from "@/hooks/useOnboarding";
 import { TriangleAlert } from "lucide-react";
@@ -17,14 +18,20 @@ import { Button } from "@/components/ui/Button/Button";
 import { OnboardingsPedingModal } from "@/components/BandProfile/Account/OnboardingsPedingModal";
 import { useState } from "react";
 import { useMusicalProductStore } from "@/store/musicalProduct/useMusicalProductStore";
-import { ChecklistTab } from "@/components/BandProfile/Checklist/ChecklistTab";
+import { ChecklistSection } from "@/components/BandProfile/Checklist/ChecklistSection";
+import { CHECKLIST_TABS } from "@/components/BandProfile/Checklist/checklistTabs";
 import { BandRegistrationProvider } from "@/contexts/BandRegistrationContext";
+import { BandRatingsTab } from "@/features/EventRating/BandRatingsTab";
+import { useEventsToRate } from "@/hooks/useEventsToRate";
 
 export const BandProfile = () => {
 	// Use URL-synced tab state
+	// Any menu click (even Eventos itself) closes the open event
 	const [activeMainTab, setActiveMainTab] = useTabWithUrl(
 		"/band/me",
-		"messages"
+		"messages",
+		"tab",
+		["evento"]
 	);
 
 	const [openOnboardingsPending, setOpenOnboardingsPending] =
@@ -33,6 +40,10 @@ export const BandProfile = () => {
 	const { activeProduct } = useMusicalProductStore();
 
 	const { data: onboardingData } = useOnboardingData();
+
+	// Finished hirings waiting for a rating: counted on "Contratações"
+	const toRate = useEventsToRate();
+	const hiresBadge = toRate.length > 0 ? toRate.length : undefined;
 
 	// Get the active product ID for child components
 	const activeProductId = activeProduct?.id ? activeProduct.id : undefined;
@@ -44,21 +55,30 @@ export const BandProfile = () => {
 				{ label: "Mensagens", value: "messages" },
 				{ label: "Agenda", value: "bookings" },
 				{
-					label: "Vendas",
+					// "sales" stays: the e-mails from the back link to tab=sales
+					label: "Meus shows",
 					value: "sales",
 					subTabs: [
-						{ label: "Minhas Vendas", value: "sales" },
-						{ label: "Modelos de Contratos", value: "contracts" },
+						{ label: "Vendas", value: "sales" },
+						{ label: "Eventos", value: "events" },
+						// Was a menu of its own; its two parts are tabs inside it
+						{
+							label: "Checklist",
+							value: "checklist",
+							subTabs: CHECKLIST_TABS,
+							isDemo: true,
+						},
+						{ label: "Avaliações", value: "ratings", isDemo: true },
+						{ label: "Modelos de Contratos", value: "contracts", isDemo: true },
 					],
 				},
-				{ label: "Contratações", value: "hires" },
-				{ label: "Checklist", value: "checklist" },
+				{ label: "Contratações", value: "hires", badgeCount: hiresBadge },
 				{ label: "Ajustes", value: "settings" },
 			]
 		: [
 				// Contractor
 				{ label: "Mensagens", value: "messages" },
-				{ label: "Contratações", value: "hires" },
+				{ label: "Contratações", value: "hires", badgeCount: hiresBadge },
 				{ label: "Favoritos", value: "favorites" },
 				{ label: "Ajustes", value: "settings" },
 			]; // Function to render content based on active tab
@@ -85,10 +105,20 @@ export const BandProfile = () => {
 				return <MyHiresTab />;
 			case "proposals":
 				return <ProposalsTab productId={activeProductId} />;
+			case "events":
+				return <EventsTab />;
 			case "contracts":
 				return <ContractModelsTab />;
+			case "ratings":
+				return <BandRatingsTab />;
 			case "checklist":
-				return <ChecklistTab />;
+			case "checklist-pdf":
+				return (
+					<ChecklistSection
+						currentTab={activeMainTab}
+						onChange={setActiveMainTab}
+					/>
+				);
 			case "favorites":
 				return <FavoritesTab />;
 			case "account":

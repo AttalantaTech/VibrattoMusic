@@ -211,8 +211,10 @@ export interface ForgotPasswordRequest {
 	email: string;
 }
 
+/** The code sent by e-mail (usuario/esqueciSenha), since 24/11/2026 */
 export interface ResetPasswordRequest {
-	token: string;
+	email: string;
+	codigo: string;
 	novaSenha: string;
 }
 
@@ -853,6 +855,7 @@ export interface CreateProposalRequest {
 	acomodacaoInclusa?: boolean;
 	camarimIncluso?: boolean;
 	estruturaPalcoSomIluminacaoInclusa?: boolean;
+	notaFiscalInclusa?: boolean;
 	geradorIncluso?: boolean;
 	idOrcamento?: number | null;
 	idPropostaGerouContraProposta?: number | null;
@@ -930,10 +933,13 @@ export interface ProposalResponse {
 	dataFim: string;
 	horaInicio: string | null;
 	horaFim: string | null;
+	/** "HH:mm:ss"; older proposals have only horaInicio and horaFim */
+	duracao?: string | null;
 	transporteIncluso: boolean;
 	acomodacaoInclusa: boolean;
 	camarimIncluso: boolean;
 	estruturaPalcoSomIluminacaoInclusa?: boolean;
+	notaFiscalInclusa?: boolean;
 	formaPagamento: Array<{
 		id: number;
 		nome: string;
@@ -957,6 +963,8 @@ export interface ProposalResponse {
 	idPropostaGerouContraProposta?: number | null;
 	/** The contract model the proposal goes with (null: Vibratto's) */
 	modeloContrato?: { id: number; nome: string } | null;
+	/** The budget request the proposal answers (null: made without one) */
+	idOrcamento?: number | null;
 	aceitaContraProposta: boolean;
 	status: {
 		id: number;

@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import { useAuthStore } from "@/store/authStore";
 import { useFilteredProposals } from "@/hooks/useProposals";
 import type { EventsTableHiresData } from "../../EventsTable/types";
@@ -12,6 +13,8 @@ import { ProposalStatusCard } from "@/components/BandProfile/Proposals/component
 import { useProposalFromLink } from "@/components/BandProfile/Proposals/hooks/useProposalFromLink";
 import { ProposalStatusFilter } from "@/components/BandProfile/Proposals/components/ProposalStatusFilter";
 import { proposalTitle } from "@/components/BandProfile/Proposals/utils/proposalTitle";
+import { canRateEvent } from "@/features/EventRating/utils/ratingDemo";
+import { useRatingsGiven } from "@/hooks/useEventRatings";
 
 export const MyHiresTab = () => {
 	const [statusFilter, setStatusFilter] = useState<string>("Todos os status");
@@ -23,6 +26,8 @@ export const MyHiresTab = () => {
 	} | null>(null);
 
 	const currentUser = useAuthStore((state) => state.user);
+	const navigate = useNavigate();
+	const { data: ratingsGiven } = useRatingsGiven();
 	const { activeProduct } = useMusicalProductStore();
 
 	const { data: filteredProposals, isLoading: proposalIsLoading } =
@@ -99,6 +104,19 @@ export const MyHiresTab = () => {
 
 						onSeeProposal: handleSeeProposal,
 						onSeeContract: handleSeeContract,
+						// Every hiring here is the user's own: the finished ones get
+						// "Avaliação do evento" in the menu too (also in the dialogs)
+						rating: canRateEvent(event)
+							? {
+									given: ratingsGiven?.[event.identificadorUnico]?.nota ?? null,
+									onOpen: () => {
+										void navigate({
+											to: "/avaliar/$id",
+											params: { id: event.identificadorUnico },
+										});
+									},
+								}
+							: undefined,
 					};
 				}),
 			[
@@ -106,6 +124,8 @@ export const MyHiresTab = () => {
 				handleSeeProposal,
 				handleSeeContract,
 				currentUser?.id,
+				navigate,
+				ratingsGiven,
 			]
 		) || [];
 
