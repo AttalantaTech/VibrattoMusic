@@ -931,6 +931,8 @@ export interface ProposalResponse {
 	dataFim: string;
 	horaInicio: string | null;
 	horaFim: string | null;
+	/** "HH:mm:ss"; older proposals have only horaInicio and horaFim */
+	duracao?: string | null;
 	transporteIncluso: boolean;
 	acomodacaoInclusa: boolean;
 	camarimIncluso: boolean;
