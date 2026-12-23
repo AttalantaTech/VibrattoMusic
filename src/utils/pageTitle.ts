@@ -34,7 +34,9 @@ const TAB_NAMES: Record<string, string> = {
 	messages: "Mensagens",
 	bookings: "Agenda",
 	sales: "Vendas",
+	events: "Eventos",
 	contracts: "Modelos de Contratos",
+	ratings: "Avaliações",
 	hires: "Contratações",
 	proposals: "Propostas",
 	checklist: "Checklist",
@@ -63,6 +65,7 @@ export const pageNameFor = (
 	if (path === "/band/profile-type" || path.startsWith("/band/register"))
 		return "Cadastro do perfil";
 	if (path.startsWith("/proposta/")) return "Proposta";
+	if (path.startsWith("/avaliar/")) return "Avaliar evento";
 	if (path === "/forgot-password" || path.startsWith("/reset-password"))
 		return "Recuperar senha";
 

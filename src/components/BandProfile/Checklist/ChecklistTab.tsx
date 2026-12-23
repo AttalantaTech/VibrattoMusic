@@ -1,7 +1,392 @@
+import { useMemo, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import { format, parseISO } from "date-fns";
+import { ptBR } from "date-fns/locale";
+import {
+	AlertTriangle,
+	ArrowLeft,
+	CalendarX,
+	FolderOpen,
+	Plus,
+	ListChecks,
+	Loader2,
+} from "lucide-react";
+import { Button } from "@/components/ui/Button/Button";
+import { useMusicalProductStore } from "@/store/musicalProduct/useMusicalProductStore";
+import { useChecklistEvents } from "@/features/Checklist/hooks/useChecklistEvents";
+import {
+	eventStateOf,
+	templateOf,
+	useChecklistStore,
+} from "@/features/Checklist/hooks/useChecklistStore";
+import {
+	buildChecklist,
+	isDueSoon,
+	manualToEvent,
+	progressOf,
+	sortEvents,
+} from "@/features/Checklist/utils/buildChecklist";
+import { ManualEventDialog } from "@/features/Checklist/components/ManualEventDialog";
+import {
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogFooter,
+	DialogHeader,
+	DialogTitle,
+} from "@/components/ui/dialog";
+import { EventChecklistPanel } from "@/features/Checklist/components/EventChecklistPanel";
+import { profileReadiness } from "@/features/Checklist/utils/profileReadiness";
+import { ProgressBar } from "@/features/Checklist/components/ProgressBar";
+import {
+	ORIGIN_LABEL,
+	type ChecklistEvent,
+	type ManualEvent,
+} from "@/features/Checklist/types";
+import { DemoBanner } from "@/components/ui/DemoBanner/DemoBanner";
+import { DEMO_TEXTS } from "@/components/ui/DemoBanner/demoTexts";
+
+const shortDate = (date: string) =>
+	format(parseISO(date), "dd/MM · EEE", { locale: ptBR });
+
 export const ChecklistTab = () => {
+	const { activeProduct } = useMusicalProductStore();
+	const profileId = activeProduct?.id;
+	const { events: agendaEvents, isLoading } = useChecklistEvents(profileId);
+
+	const navigate = useNavigate();
+	const byProfile = useChecklistStore((state) => state.byProfile);
+	const saveManualEvent = useChecklistStore((state) => state.saveManualEvent);
+	const removeManualEvent = useChecklistStore(
+		(state) => state.removeManualEvent
+	);
+
+	const [selectedKey, setSelectedKey] = useState<string | null>(null);
+	const [showPast, setShowPast] = useState(false);
+	// null: closed; undefined inside: creating; a ManualEvent: editing it
+	const [manualDialog, setManualDialog] = useState<{
+		event?: ManualEvent;
+	} | null>(null);
+	const [deletingManual, setDeletingManual] = useState<ManualEvent | null>(
+		null
+	);
+
+	const today = format(new Date(), "yyyy-MM-dd");
+	const template = templateOf(byProfile, profileId ?? 0);
+	const manualEvents = useMemo(
+		() => byProfile[profileId ?? 0]?.manual ?? [],
+		[byProfile, profileId]
+	);
+	const events = useMemo(
+		() => sortEvents([...agendaEvents, ...manualEvents.map(manualToEvent)]),
+		[agendaEvents, manualEvents]
+	);
+	const manualOf = (event: ChecklistEvent): ManualEvent | undefined =>
+		event.origin === "avulso"
+			? manualEvents.find((item) => `avulso-${item.id}` === event.key)
+			: undefined;
+
+	const profile = profileReadiness(activeProduct);
+
+	const withItems = useMemo(
+		() =>
+			events.map((event) => ({
+				event,
+				items: buildChecklist(
+					event,
+					template,
+					eventStateOf(byProfile, profileId ?? 0, event.key),
+					profile
+				),
+			})),
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+		[events, template, byProfile, profileId, JSON.stringify(profile)]
+	);
+
+	const upcoming = withItems.filter(({ event }) => event.date >= today);
+	const past = withItems.filter(({ event }) => event.date < today).reverse();
+	const listed = showPast ? past : upcoming;
+	const dueSoon = upcoming.filter(({ event, items }) =>
+		isDueSoon(event, items, today)
+	);
+
+	const selected =
+		withItems.find(({ event }) => event.key === selectedKey) ??
+		(selectedKey === null ? upcoming[0] : undefined);
+
+	if (!profileId) return null;
+
+	const openEvent = (event: ChecklistEvent) => {
+		setSelectedKey(event.key);
+	};
+
 	return (
-		<div className="flex justify-center items-center h-96 w-full">
-			<h4 className="font-medium text-gray-500">Em Construção...</h4>
+		<div className="flex w-full flex-col gap-5 pb-10">
+			<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+				<div>
+					<h2 className="flex items-center gap-2 text-xl font-semibold text-gray-900">
+						<ListChecks
+							className="h-6 w-6 text-primary-700"
+							aria-hidden="true"
+						/>
+						Checklist dos eventos
+					</h2>
+					<p className="text-sm text-gray-600">
+						O que precisa estar pronto para cada show, da Vibratto ou de fora.
+					</p>
+				</div>
+				<div className="flex flex-col gap-2 sm:flex-row">
+					<Button
+						size="sm"
+						className="flex gap-2"
+						onClick={() => {
+							setManualDialog({});
+						}}
+					>
+						<Plus className="h-4 w-4" aria-hidden="true" />
+						Criar checklist avulso
+					</Button>
+				</div>
+			</div>
+
+			<DemoBanner text={DEMO_TEXTS.checklist} />
+
+			{dueSoon.length > 0 && (
+				<div
+					className="flex flex-col gap-2 rounded-lg border border-orange-200 bg-orange-50 p-3"
+					role="status"
+				>
+					{dueSoon.map(({ event, items }) => {
+						const open = items.filter((item) => !item.done).length;
+						return (
+							<button
+								key={event.key}
+								type="button"
+								className="flex items-start gap-2 text-left text-sm text-orange-900 hover:underline"
+								onClick={() => {
+									openEvent(event);
+									setShowPast(false);
+								}}
+							>
+								<AlertTriangle
+									className="mt-0.5 h-4 w-4 shrink-0"
+									aria-hidden="true"
+								/>
+								<span>
+									<strong>{event.title}</strong> é em{" "}
+									{event.date === today ? "hoje" : shortDate(event.date)}:
+									faltam {open} {open === 1 ? "item" : "itens"}.
+								</span>
+							</button>
+						);
+					})}
+				</div>
+			)}
+
+			{isLoading ? (
+				<div className="flex h-60 items-center justify-center">
+					<Loader2 className="h-6 w-6 animate-spin text-gray-400" />
+				</div>
+			) : (
+				<div className="flex flex-col gap-6 lg:flex-row lg:items-start">
+					{/* List: on phones it gives way to the chosen event */}
+					<div
+						className={`flex w-full flex-col gap-2 lg:w-80 lg:shrink-0 ${
+							selectedKey ? "hidden lg:flex" : ""
+						}`}
+					>
+						<div className="flex gap-1 rounded-lg bg-gray-100 p-1 text-sm">
+							{[
+								{ value: false, label: `Próximos (${upcoming.length})` },
+								{ value: true, label: `Anteriores (${past.length})` },
+							].map((tab) => (
+								<button
+									key={tab.label}
+									type="button"
+									className={`flex-1 rounded-md px-3 py-1.5 font-medium ${
+										showPast === tab.value
+											? "bg-white text-gray-900 shadow-sm"
+											: "text-gray-600"
+									}`}
+									onClick={() => {
+										setShowPast(tab.value);
+									}}
+								>
+									{tab.label}
+								</button>
+							))}
+						</div>
+
+						{listed.length === 0 ? (
+							<div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-gray-300 px-4 py-8 text-center text-sm text-gray-600">
+								<CalendarX className="h-6 w-6 text-gray-400" />
+								{showPast
+									? "Nenhum evento anterior."
+									: "Nenhum evento pela frente. Propostas aceitas e eventos da sua agenda aparecem aqui, ou crie um checklist avulso."}
+							</div>
+						) : (
+							<ul className="flex flex-col gap-2">
+								{listed.map(({ event, items }) => {
+									const { done, total } = progressOf(items);
+									const isSelected = selected?.event.key === event.key;
+									return (
+										<li key={event.key}>
+											<button
+												type="button"
+												className={`flex w-full flex-col gap-2 rounded-lg border p-3 text-left transition-colors ${
+													isSelected
+														? "border-primary-400 bg-primary-50"
+														: "border-gray-200 bg-white hover:border-gray-300"
+												}`}
+												onClick={() => {
+													openEvent(event);
+												}}
+											>
+												<div className="flex items-center justify-between gap-2">
+													<span className="text-xs font-medium capitalize text-gray-500">
+														{shortDate(event.date)}
+													</span>
+													<span className="text-xs text-gray-500">
+														{ORIGIN_LABEL[event.origin].short}
+													</span>
+												</div>
+												<span className="line-clamp-2 text-sm font-semibold text-gray-900">
+													{event.title}
+												</span>
+												<div className="flex items-center gap-2">
+													<ProgressBar done={done} total={total} />
+													<span className="shrink-0 text-xs text-gray-600">
+														{done}/{total}
+													</span>
+												</div>
+											</button>
+										</li>
+									);
+								})}
+							</ul>
+						)}
+					</div>
+
+					{/* The chosen event */}
+					<div
+						className={`min-w-0 flex-1 rounded-lg border border-gray-200 bg-white p-4 sm:p-5 ${
+							selectedKey ? "" : "hidden lg:block"
+						}`}
+					>
+						{selected ? (
+							<>
+								<div
+									className={`mb-4 flex flex-wrap items-center justify-between gap-2 ${
+										selected.event.proposal ? "" : "lg:hidden"
+									}`}
+								>
+									<button
+										type="button"
+										className="inline-flex items-center gap-1 text-sm text-gray-600 hover:text-primary-600 lg:hidden"
+										onClick={() => {
+											setSelectedKey(null);
+										}}
+									>
+										<ArrowLeft className="h-4 w-4" aria-hidden="true" />
+										Todos os eventos
+									</button>
+									{/* A Vibratto show has its own page (contract, rating): the
+									    same checklist is there too */}
+									{selected.event.proposal ? (
+										<button
+											type="button"
+											className="inline-flex items-center gap-1 text-sm font-medium text-primary-600 hover:underline lg:ml-auto"
+											onClick={() => {
+												void navigate({
+													to: "/band/me",
+													search: {
+														tab: "events",
+														evento: selected.event.proposal?.id,
+													},
+												});
+											}}
+										>
+											<FolderOpen className="h-4 w-4" aria-hidden="true" />
+											Abrir página do evento
+										</button>
+									) : null}
+								</div>
+								<EventChecklistPanel
+									key={selected.event.key}
+									event={selected.event}
+									{...(manualOf(selected.event)
+										? {
+												onEditEvent: () => {
+													setManualDialog({ event: manualOf(selected.event) });
+												},
+												onDeleteEvent: () => {
+													setDeletingManual(manualOf(selected.event) ?? null);
+												},
+											}
+										: {})}
+								/>
+							</>
+						) : (
+							<p className="py-10 text-center text-sm text-gray-500">
+								Escolha um evento para ver o checklist.
+							</p>
+						)}
+					</div>
+				</div>
+			)}
+
+			<ManualEventDialog
+				isOpen={!!manualDialog}
+				event={manualDialog?.event}
+				onClose={() => {
+					setManualDialog(null);
+				}}
+				onSave={(manual) => {
+					saveManualEvent(profileId, manual);
+					setSelectedKey(`avulso-${manual.id}`);
+					setShowPast(manual.date < today);
+				}}
+			/>
+
+			<Dialog
+				open={!!deletingManual}
+				onOpenChange={(open) => {
+					if (!open) setDeletingManual(null);
+				}}
+			>
+				<DialogContent className="w-full sm:max-w-md">
+					<DialogHeader>
+						<DialogTitle>Excluir "{deletingManual?.title}"?</DialogTitle>
+						<DialogDescription>
+							O checklist avulso e as marcações dele serão apagados.
+						</DialogDescription>
+					</DialogHeader>
+					<DialogFooter className="gap-2">
+						<Button
+							variant="secondary"
+							size="sm"
+							onClick={() => {
+								setDeletingManual(null);
+							}}
+						>
+							Cancelar
+						</Button>
+						<Button
+							variant="danger"
+							size="sm"
+							onClick={() => {
+								if (deletingManual) {
+									removeManualEvent(profileId, deletingManual.id);
+									setSelectedKey(null);
+								}
+								setDeletingManual(null);
+							}}
+						>
+							Excluir
+						</Button>
+					</DialogFooter>
+				</DialogContent>
+			</Dialog>
 		</div>
 	);
 };

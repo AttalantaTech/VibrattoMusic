@@ -20,15 +20,18 @@ describe("browser tab title", () => {
 		expect(pageNameFor("/register")).toBe("Criar conta");
 		expect(pageNameFor("/forgot-password")).toBe("Recuperar senha");
 		expect(pageNameFor("/proposta/abc-123")).toBe("Proposta");
+		expect(pageNameFor("/avaliar/abc-123")).toBe("Avaliar evento");
 	});
 
 	it("the logged-in area follows the open tab (messages by default)", () => {
 		expect(pageNameFor("/band/me")).toBe("Mensagens");
 		expect(pageNameFor("/band/me", { tab: "bookings" })).toBe("Agenda");
 		expect(pageNameFor("/band/me", { tab: "sales" })).toBe("Vendas");
+		expect(pageNameFor("/band/me", { tab: "events" })).toBe("Eventos");
 		expect(pageNameFor("/band/me", { tab: "contracts" })).toBe(
 			"Modelos de Contratos"
 		);
+		expect(pageNameFor("/band/me", { tab: "ratings" })).toBe("Avaliações");
 		expect(pageNameFor("/band/me", { tab: "settings" })).toBe("Ajustes");
 	});
 
