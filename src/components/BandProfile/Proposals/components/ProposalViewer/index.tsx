@@ -2,6 +2,11 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import type { ProposalResponse } from "@/api/types";
 import { useProposalByNumber } from "@/hooks/useProposals";
+import {
+	isProposalAccepted,
+	useAcceptedProposals,
+} from "@/hooks/useAcceptedProposals";
+import { useAuthStore } from "@/store/authStore";
 import { ProposalDetailsModal } from "../ProposalDetailsModal";
 import { ProposalRejectionModal } from "../ProposalRejectionModal";
 import { ConfirmDownPaymentDialog } from "../ConfirmDownPaymentDialog";
@@ -22,7 +27,7 @@ interface ProposalViewerProps {
 	onClose: () => void;
 }
 
-// The contract exists from the acceptance on
+// The contract is signed from the acceptance on (before it, it can be read)
 const HAS_CONTRACT = new Set([
 	"Aceita",
 	"AguardandoPagamento",
@@ -67,6 +72,13 @@ export const ProposalViewer = ({
 		setView(initialView);
 	}, [proposalId, initialView]);
 
+	// "Aceitar Proposta" shows the contract (the back-end already fills it in
+	// before the acceptance) and is remembered for this user; "Assinar
+	// Contrato" there is the API's acceptance
+	const { user } = useAuthStore();
+	const userId = user?.id;
+	const { accepted, accept: rememberAccepted } = useAcceptedProposals();
+
 	useEffect(() => {
 		if (!isError) return;
 		toast.error("Não foi possível abrir esta proposta.");
@@ -74,7 +86,19 @@ export const ProposalViewer = ({
 	}, [isError, onClose]);
 
 	const isOpen = !!proposalId && !!proposal;
-	const hasContract = HAS_CONTRACT.has(proposal?.status.nome ?? "");
+	const isPending = proposal?.status.nome === "Pendente";
+	const canSign = !isSeller && isPending;
+	const isAccepted =
+		canSign && isProposalAccepted(accepted, userId, proposal?.id);
+	// The band can look at the contract of the proposal it sent
+	const hasContract =
+		HAS_CONTRACT.has(proposal?.status.nome ?? "") ||
+		(isPending && (isSeller || isAccepted));
+
+	// Accepted but not signed yet: it opens on the contract, to be signed
+	useEffect(() => {
+		if (isAccepted && initialView === "details") setView("contract");
+	}, [isAccepted, initialView, proposalId]);
 	// No contract yet (e.g. opened by an old link): the proposal instead
 	const shownView = view === "contract" && !hasContract ? "details" : view;
 
@@ -115,9 +139,11 @@ export const ProposalViewer = ({
 				proposal={proposal ?? null}
 				navigation={navigation}
 				onClose={onClose}
-				onAccept={async () => {
-					if (proposal) await accept(proposal);
+				onReviewContract={() => {
+					if (userId && proposal) rememberAccepted(userId, proposal.id);
+					setView("contract");
 				}}
+				isAccepted={isAccepted}
 				onReject={setProposalToReject}
 				onCancel={async () => {
 					if (proposal) await cancel(proposal);
@@ -141,6 +167,8 @@ export const ProposalViewer = ({
 				navigation={navigation}
 				onClose={onClose}
 				onCancel={cancel}
+				onSign={canSign ? (toSign) => accept(toSign) : undefined}
+				isLoadingSign={isLoadingAccept}
 				onPaidSign={askDownPaymentConfirmation}
 				isLoadingCancel={isLoadingCancel}
 				isLoadingPaidSign={isLoadingPaidSign}
