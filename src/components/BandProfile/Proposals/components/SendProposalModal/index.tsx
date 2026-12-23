@@ -18,6 +18,7 @@ import { useProposalForm } from "../../hooks/useProposalForm";
 import { useProposalSubmit } from "../../hooks/useProposalSubmit";
 import { useProposalState } from "../../hooks/useProposalState";
 import { ProposalFormFields } from "../ProposalFormFields";
+import { useRevealInvalidField } from "../../hooks/useRevealInvalidField";
 
 interface SendProposalModalProps {
 	isOpen: boolean;
@@ -90,6 +91,8 @@ export const SendProposalModal = ({
 		standardDescription,
 	});
 
+	const { formRef, onInvalid } = useRevealInvalidField(setExpandedSections);
+
 	const toggleSection = (section: keyof typeof expandedSections) => {
 		setExpandedSections((previous) => ({
 			...previous,
@@ -105,7 +108,7 @@ export const SendProposalModal = ({
 			}}
 		>
 			<DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
-				<form onSubmit={handleSubmit(onSubmit)}>
+				<form ref={formRef} onSubmit={handleSubmit(onSubmit, onInvalid)}>
 					<DialogHeader>
 						<DialogTitle>
 							{proposal

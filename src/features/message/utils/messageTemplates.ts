@@ -98,7 +98,8 @@ const renderRow = ({ icon, label, value }: Row) =>
 		<span class="min-w-0 break-words text-gray-700"><span class="font-medium text-gray-900">${escapeHtml(label)}:</span> ${escapeHtml(value || "")}</span>
 	</div>`;
 
-const renderLink = (link: MessageLink | undefined, variant: Variant) =>
+// Exported for the budget cards sent without a link (see budgetRequestCard)
+export const renderLink = (link: MessageLink | undefined, variant: Variant) =>
 	link
 		? `<a href="${escapeHtml(safeUrl(link.url))}" class="inline-flex w-fit items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold text-white no-underline transition-colors hover:underline ${variants[variant].button}">🔗 ${escapeHtml(link.label)}</a>`
 		: "";
