@@ -15,6 +15,7 @@ import { useBudgetSubmit } from "../../hooks/useBudgetSubmit";
 import type { CreateProposalForm } from "../../schemas/proposal.schema";
 import { ProposalFormFields } from "../ProposalFormFields";
 import { useRevealInvalidField } from "../../hooks/useRevealInvalidField";
+import { UseLastProposalButton } from "../UseLastProposalButton";
 
 interface SendBudgetToProposalProps {
 	isOpen: boolean;
@@ -96,6 +97,14 @@ export const SendBudgetToProposal = ({
 							Configure todos os campos necessários para criar a proposta
 						</DialogDescription>
 					</DialogHeader>
+
+					<UseLastProposalButton
+						form={form}
+						paymentMethods={paymentMethods}
+						selectedPaymentMethods={selectedPaymentMethods}
+						setSelectedPaymentMethods={setSelectedPaymentMethods}
+						setExpandedSections={setExpandedSections}
+					/>
 
 					<ProposalFormFields
 						form={form}

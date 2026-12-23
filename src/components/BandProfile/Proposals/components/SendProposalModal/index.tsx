@@ -19,6 +19,7 @@ import { useProposalSubmit } from "../../hooks/useProposalSubmit";
 import { useProposalState } from "../../hooks/useProposalState";
 import { ProposalFormFields } from "../ProposalFormFields";
 import { useRevealInvalidField } from "../../hooks/useRevealInvalidField";
+import { UseLastProposalButton } from "../UseLastProposalButton";
 
 interface SendProposalModalProps {
 	isOpen: boolean;
@@ -130,6 +131,17 @@ export const SendProposalModal = ({
 							<span className="font-medium">Motivo da rejeição:</span>{" "}
 							{counterProposalOf.motivoRejeicao.nome}
 						</p>
+					) : null}
+					{/* A new proposal only: editing and counter-proposals start from
+					    their own proposal */}
+					{!proposal && !counterProposalOf ? (
+						<UseLastProposalButton
+							form={form}
+							paymentMethods={paymentMethods}
+							selectedPaymentMethods={selectedPaymentMethods}
+							setSelectedPaymentMethods={setSelectedPaymentMethods}
+							setExpandedSections={setExpandedSections}
+						/>
 					) : null}
 					<ProposalFormFields
 						form={form}

@@ -20,6 +20,12 @@ import { proposalRoles } from "@/components/BandProfile/Proposals/utils/proposal
 import { useProposalActions } from "@/components/BandProfile/Proposals/hooks/useProposalActions";
 import { descriptionComplement } from "@/components/BandProfile/Proposals/utils/handleStandardProposalDescription";
 import { SignatureProgress } from "@/components/BandProfile/Proposals/components/SignatureProgress";
+import { SignContractNotice } from "@/components/BandProfile/Proposals/components/SignContractNotice";
+import { SignContractButton } from "@/components/BandProfile/Proposals/components/SignContractButton";
+import {
+	isProposalAccepted,
+	useAcceptedProposals,
+} from "@/hooks/useAcceptedProposals";
 import { DownPaymentNotice } from "@/components/BandProfile/Proposals/components/DownPaymentNotice";
 import { ConfirmDownPaymentDialog } from "@/components/BandProfile/Proposals/components/ConfirmDownPaymentDialog";
 import { useAuthStore } from "@/store/authStore";
@@ -46,6 +52,8 @@ export const ContractSignaturePage = ({
 
 	const { activeProduct } = useMusicalProductStore();
 	const { user } = useAuthStore();
+	// Accepted with "Aceitar Proposta" (signing here is what remains)
+	const { accepted } = useAcceptedProposals();
 
 	const {
 		data: proposal,
@@ -108,6 +116,7 @@ export const ContractSignaturePage = ({
 		user,
 		productContractorId: activeProduct ? activeProduct.id : null,
 	});
+	const isAccepted = isProposalAccepted(accepted, user?.id, proposal?.id);
 
 	const handleDownload = () => {
 		if (!proposal) return;
@@ -279,7 +288,14 @@ export const ContractSignaturePage = ({
 				{/* What the user has to do now goes above the contract; below it (a
 				    long text) it was easy to miss */}
 				{/* Who has signed and who is missing, while the contract is signed */}
-				<SignatureProgress proposal={proposal} isContractor={!!isContractor} />
+				{isContractor && isWaitingForResponse ? (
+					<SignContractNotice />
+				) : (
+					<SignatureProgress
+						proposal={proposal}
+						isContractor={!!isContractor}
+					/>
+				)}
 
 				{/* What to pay (contractor), or that it was received (both sides) */}
 				<DownPaymentNotice proposal={proposal} isContractor={!!isContractor} />
@@ -370,24 +386,16 @@ export const ContractSignaturePage = ({
 							{isContractor ? (
 								<>
 									{isWaitingForResponse && (
-										<Button
-											className="bg-green-600 hover:bg-green-700 border-green-600 disabled:hover:bg-green-600 disabled:opacity-50"
-											disabled={isLoadingAccept}
-											onClick={async () => {
+										<SignContractButton
+											isLoading={isLoadingAccept}
+											onSign={async () => {
 												await accept(proposal);
 											}}
-										>
-											{isLoadingAccept ? (
-												<Loader2 className="w-4 h-4 animate-spin" />
-											) : (
-												<CheckCircle className="h-4 w-4 mr-2" />
-											)}
-											Aceitar
-										</Button>
+										/>
 									)}
 
-									{/* Reject button - available for both contractor and band */}
-									{isWaitingForResponse && (
+									{/* Reject button - not after "Aceitar Proposta" */}
+									{isWaitingForResponse && !isAccepted && (
 										<Button
 											className="text-red-600 hover:text-white hover:bg-red-500 border-red-300"
 											variant="outline"

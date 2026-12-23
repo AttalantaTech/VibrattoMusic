@@ -15,12 +15,17 @@ interface ConfirmDialogProps {
 	title: string;
 	description: ReactNode;
 	confirmLabel?: string;
+	/** Shown on the button while onConfirm runs */
+	pendingLabel?: string;
+	/** "primary" for a confirmation that isn't destructive */
+	confirmVariant?: "danger" | "primary";
 	/** Runs on confirm; the dialog waits for it and closes when it's done */
 	onConfirm: () => void | Promise<void>;
 }
 
 /**
- * Asks before a destructive action (delete, remove). The browser's
+ * Asks before a destructive action (delete, remove) or one that can't be
+ * undone (e.g. signing a contract, with confirmVariant="primary"). The browser's
  * confirm() looks out of place and can't be styled, so use this instead
  */
 export const ConfirmDialog = ({
@@ -29,6 +34,8 @@ export const ConfirmDialog = ({
 	title,
 	description,
 	confirmLabel = "Excluir",
+	pendingLabel = "Excluindo...",
+	confirmVariant = "danger",
 	onConfirm,
 }: ConfirmDialogProps) => {
 	const [isPending, setIsPending] = useState(false);
@@ -70,13 +77,13 @@ export const ConfirmDialog = ({
 					<Button
 						type="button"
 						size="sm"
-						variant="danger"
+						variant={confirmVariant}
 						disabled={isPending}
 						onClick={() => {
 							void confirm();
 						}}
 					>
-						{isPending ? "Excluindo..." : confirmLabel}
+						{isPending ? pendingLabel : confirmLabel}
 					</Button>
 				</DialogFooter>
 			</DialogContent>
