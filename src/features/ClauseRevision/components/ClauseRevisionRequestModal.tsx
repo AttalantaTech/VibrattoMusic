@@ -44,9 +44,11 @@ export const ClauseRevisionRequestModal = ({
 	conversationId,
 	onClose,
 }: ClauseRevisionRequestModalProps) => {
-	const { data: sections = [], isLoading } = useContractSections(
-		proposal?.id ?? 0
-	);
+	const {
+		data: sections = [],
+		isLoading,
+		isError,
+	} = useContractSections(proposal?.id ?? 0);
 	const { sendStatusMessage, isSending } = useSendStatusMessage();
 	const [items, setItems] = useState<Array<Item>>(() => [newItem()]);
 	const [error, setError] = useState<string | null>(null);
@@ -115,6 +117,9 @@ export const ClauseRevisionRequestModal = ({
 	};
 
 	const picked = new Set(items.map((item) => item.numero));
+	// The API refused the clauses (23/12/2026: "Não Autorizado" for whoever
+	// hires a band of another user) or the contract has none to revise
+	const cannotRevise = !isLoading && (isError || revisable.length === 0);
 
 	return (
 		<Dialog
@@ -140,6 +145,18 @@ export const ClauseRevisionRequestModal = ({
 					<p className="py-6 text-center text-sm text-gray-500">
 						Carregando as cláusulas...
 					</p>
+				) : cannotRevise ? (
+					<div
+						role="alert"
+						className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900"
+					>
+						<p className="font-medium">
+							Não foi possível carregar as cláusulas deste contrato.
+						</p>
+						<p className="mt-1">
+							Por enquanto, peça o ajuste ao profissional pela conversa do chat.
+						</p>
+					</div>
 				) : (
 					<div className="space-y-4">
 						{items.map((item, index) => {
@@ -290,7 +307,7 @@ export const ClauseRevisionRequestModal = ({
 					</Button>
 					<Button
 						type="button"
-						disabled={isSending || isLoading}
+						disabled={isSending || isLoading || cannotRevise}
 						onClick={submit}
 					>
 						{isSending ? "Enviando..." : "Enviar pedido"}
