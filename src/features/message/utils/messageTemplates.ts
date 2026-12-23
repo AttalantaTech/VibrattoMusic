@@ -41,6 +41,29 @@ export interface StatusPayloads {
 	proposalRejected: { reason: string; acceptsCounterProposal?: boolean };
 	proposalCanceled: { reason?: string };
 	contractCreated: Record<string, never>;
+	/** The contractor asks to change clauses before signing */
+	clauseRevisionRequested: { clauses: Array<RequestedClause> };
+	/** The band's answer, clause by clause */
+	clauseRevisionAnswered: { results: Array<ClauseRevisionResult> };
+}
+
+export interface RequestedClause {
+	numero: number;
+	titulo: string;
+	original: string;
+	sugestao: string;
+}
+
+export type ClauseDecision = "applied" | "edited" | "kept";
+
+export interface ClauseRevisionResult {
+	numero: number;
+	titulo: string;
+	decision: ClauseDecision;
+	/** The clause's text after the answer */
+	texto: string;
+	/** Why the original was kept */
+	justificativa?: string;
 }
 
 export type StatusMessageType = keyof StatusPayloads;
@@ -93,6 +116,8 @@ const variants: Record<
 
 // Also identifies budget cards sent before they had their own link
 export const BUDGET_REQUEST_TITLE = "Nova solicitação de orçamento";
+export const CLAUSE_REVISION_TITLE = "Pedido de ajuste de cláusula";
+export const CLAUSE_ANSWER_TITLE = "Resposta ao ajuste de cláusula";
 
 type Row = { icon: string; label: string; value: string | null | undefined };
 
@@ -114,6 +139,8 @@ const renderCard = (params: {
 	subtitle?: string;
 	bodyHtml?: string;
 	rows?: Array<Row | null>;
+	/** Blocks of their own (already escaped), below the rows */
+	blocksHtml?: string;
 	link?: MessageLink;
 }) => {
 	const v = variants[params.variant];
@@ -126,6 +153,7 @@ const renderCard = (params: {
 	${params.subtitle ? `<p>${escapeHtml(params.subtitle)}</p>` : ""}
 	${params.bodyHtml ? `<p>${params.bodyHtml}</p>` : ""}
 	${rows.length > 0 ? `<div class="flex flex-col gap-1.5 rounded-lg border p-3 ${v.border}">${rows.map(renderRow).join("")}</div>` : ""}
+	${params.blocksHtml ?? ""}
 	${renderLink(params.link, params.variant)}
 </div>`;
 };
@@ -142,6 +170,41 @@ export const formatDocument = (document: string): string => {
 };
 
 const greeting = (name?: string) => (name ? `Olá ${name}` : "Olá");
+
+const clauseBox = (numero: number, inner: string) =>
+	`<div data-clause-number="${numero}" class="flex flex-col gap-1 rounded-lg border border-gray-200 bg-white/70 p-3">${inner}</div>`;
+
+const clauseTitle = (numero: number, titulo: string) =>
+	`<p data-clause-title class="font-medium text-gray-900">${numero}. ${escapeHtml(titulo)}</p>`;
+
+const clauseText = (attribute: string, text: string) =>
+	`<p ${attribute} class="whitespace-pre-wrap break-words text-gray-700">${escapeHtml(text)}</p>`;
+
+function renderRequestedClause(clause: RequestedClause): string {
+	return clauseBox(
+		clause.numero,
+		`${clauseTitle(clause.numero, clause.titulo)}
+		<p class="text-xs font-semibold uppercase text-gray-500">Sugestão</p>
+		${clauseText("data-clause-suggestion", clause.sugestao)}
+		<details class="text-xs"><summary class="cursor-pointer text-gray-500">Ver texto atual</summary>${clauseText("data-clause-original", clause.original)}</details>`
+	);
+}
+
+const DECISION_LABEL: Record<ClauseDecision, string> = {
+	applied: "✅ Sugestão aplicada",
+	edited: "✏️ Atualizada com ajustes do profissional",
+	kept: "↩️ Mantida como estava",
+};
+
+function renderClauseResult(result: ClauseRevisionResult): string {
+	return clauseBox(
+		result.numero,
+		`${clauseTitle(result.numero, result.titulo)}
+		<p data-clause-decision="${result.decision}" class="text-xs font-semibold text-gray-600">${DECISION_LABEL[result.decision]}</p>
+		${result.decision === "kept" && result.justificativa ? `<p class="text-gray-700"><span class="font-medium">Motivo:</span> ${escapeHtml(result.justificativa)}</p>` : ""}
+		${result.decision !== "kept" ? `<details class="text-xs"><summary class="cursor-pointer text-gray-500">Ver texto novo</summary>${clauseText("data-clause-text", result.texto)}</details>` : ""}`
+	);
+}
 
 /** Models */
 type Template<K extends StatusMessageType> = (
@@ -242,6 +305,32 @@ const statusTemplates: { [K in StatusMessageType]: Template<K> } = {
 			link: c.link,
 		}),
 
+	// Each clause carries its number, current text and suggestion in data-*
+	// attributes: the band's review reads them back from the card
+	clauseRevisionRequested: (c) =>
+		renderCard({
+			variant: "info",
+			title: `✏️ ${CLAUSE_REVISION_TITLE}`,
+			subtitle: `${greeting(c.recipientName)}, o contratante leu o contrato e sugeriu ${
+				c.clauses.length === 1
+					? "um ajuste"
+					: `ajustes em ${c.clauses.length} cláusulas`
+			} antes de assinar. Nada foi alterado: você decide.`,
+			blocksHtml: c.clauses.map(renderRequestedClause).join(""),
+			link: c.link,
+		}),
+
+	clauseRevisionAnswered: (c) =>
+		renderCard({
+			variant: c.results.every((result) => result.decision === "kept")
+				? "neutral"
+				: "success",
+			title: `📄 ${CLAUSE_ANSWER_TITLE}`,
+			subtitle: `${greeting(c.recipientName)}, o profissional respondeu ao seu pedido. Confira o contrato e, se estiver tudo certo, assine.`,
+			blocksHtml: c.results.map(renderClauseResult).join(""),
+			link: c.link,
+		}),
+
 	contractCreated: (c) =>
 		renderCard({
 			variant: "success",
@@ -279,6 +368,16 @@ export const entityLinks = {
 	budgetRequest: (id: number | string): MessageLink => ({
 		label: "Ver solicitação",
 		url: appUrl(`band/me?tab=messages&orcamento=${id}`),
+	}),
+	// The band reviews the request from the card (the chat reads the card)
+	clauseRevision: (id: number | string): MessageLink => ({
+		label: "Ver pedido de ajuste",
+		url: appUrl(`band/me?tab=hires&id=${id}&revisao=1`),
+	}),
+	// Opens the proposal's contract over the chat
+	proposalContract: (id: number | string): MessageLink => ({
+		label: "Ver contrato",
+		url: appUrl(`band/me?tab=hires&id=${id}&contrato=1`),
 	}),
 	contractTab: (id: number | string): MessageLink => ({
 		label: "Ver contrato",
